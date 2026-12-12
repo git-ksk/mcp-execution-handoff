@@ -48,7 +48,7 @@ function parseRouteRequest(value) {
  * A worker identity is principal-bound for the registry lifetime. Reconnect is allowed only after
  * the current channel is disconnected and increments the worker generation. An intervention may
  * reconnect at the same epoch only to the same worker identity; moving it to another worker
- * requires a strictly newer intervention epoch.
+ * requires a fresh intervention. Terminal release fences the retired epoch across worker reconnects.
  */
 export class HostedWorkerRegistry {
     now;
@@ -131,6 +131,10 @@ export class HostedWorkerRegistry {
             if (existing.principalBinding !== parsed.principalBinding || existing.workerId !== parsed.workerId) {
                 throw new HostedWorkerRegistryError("HOSTED_WORKER_ROUTE_CONFLICT", "Hosted worker route cannot move to another principal or worker identity");
             }
+            if (existing.revoking || (existing.terminal && parsed.epoch <= existing.epoch)
+                || (existing.active && parsed.epoch !== existing.epoch)) {
+                throw new HostedWorkerRegistryError("HOSTED_WORKER_ROUTE_CONFLICT", "Hosted worker route is active at another epoch or terminally fenced");
+            }
             if (existing.epoch > parsed.epoch) {
                 throw new HostedWorkerRegistryError("HOSTED_WORKER_ROUTE_CONFLICT", "Hosted worker route epoch is stale");
             }
@@ -143,9 +147,10 @@ export class HostedWorkerRegistry {
             existing.epoch = parsed.epoch;
             existing.workerGeneration = parsed.workerGeneration;
             existing.active = true;
+            existing.terminal = false;
             return this.publicRoute(existing);
         }
-        const route = { ...parsed, active: true };
+        const route = { ...parsed, active: true, terminal: false, revoking: false };
         this.routes.set(parsed.interventionId, route);
         return this.publicRoute(route);
     }
@@ -166,6 +171,22 @@ export class HostedWorkerRegistry {
         }
     }
     releaseIntervention(route) {
+        this.retireIntervention(route, false);
+    }
+    /** Fence admission until remote revocation and the synchronous lifecycle transition complete. */
+    beginRevocation(route) {
+        this.retireIntervention(route, true);
+    }
+    completeRevocation(route) {
+        const current = this.routes.get(route.interventionId);
+        if (!current || !current.revoking || current.epoch !== route.epoch
+            || current.workerId !== route.workerId || current.workerGeneration !== route.workerGeneration
+            || current.principalBinding !== route.principalBinding) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_STALE_GENERATION", "Hosted revocation is no longer current");
+        }
+        current.revoking = false;
+    }
+    retireIntervention(route, revoking) {
         const parsed = parseRouteRequest(route);
         const current = this.routes.get(parsed.interventionId);
         if (!current || !current.active) {
@@ -178,6 +199,8 @@ export class HostedWorkerRegistry {
             throw new HostedWorkerRegistryError("HOSTED_WORKER_STALE_GENERATION", "Hosted worker route release is stale");
         }
         current.active = false;
+        current.terminal = true;
+        current.revoking = revoking;
     }
     requireWorker(workerId) {
         if (!boundedString(workerId, 1, 160)) {

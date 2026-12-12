@@ -30,8 +30,12 @@ export class HostedInterventionRouteLifecycle {
      */
     async markHumanDone() {
         const active = this.#requireHumanActive();
-        await this.channel.revokeIntervention(this.binding.worker);
-        return this.state.markHumanComplete(active.id);
+        let completed;
+        await this.channel.revokeIntervention(this.binding.worker, () => {
+            this.#requireHumanActive();
+            completed = this.state.markHumanComplete(active.id);
+        });
+        return completed;
     }
     /**
      * Cancel may restore Agent authority only after hosted Human routing is successfully revoked.
@@ -39,8 +43,10 @@ export class HostedInterventionRouteLifecycle {
      */
     async cancelHuman() {
         const active = this.#requireHumanActive();
-        await this.channel.revokeIntervention(this.binding.worker);
-        this.state.cancel(active.id);
+        await this.channel.revokeIntervention(this.binding.worker, () => {
+            this.#requireHumanActive();
+            this.state.cancel(active.id);
+        });
     }
     /**
      * Operator-session expiry terminates Human routing but does not attest task success. After
@@ -53,8 +59,12 @@ export class HostedInterventionRouteLifecycle {
         if (!Number.isSafeInteger(now) || now < this.binding.operator.expiresAt) {
             throw new HostedLifecycleRouteError("HOSTED_OPERATOR_SESSION_NOT_EXPIRED", "Hosted operator session has not expired");
         }
-        await this.channel.revokeIntervention(this.binding.worker);
-        return this.state.markHumanComplete(active.id);
+        let completed;
+        await this.channel.revokeIntervention(this.binding.worker, () => {
+            this.#requireHumanActive();
+            completed = this.state.markHumanComplete(active.id);
+        });
+        return completed;
     }
     #requireHumanActive() {
         const active = this.state.getActive();

@@ -80,6 +80,10 @@ export class HostedWorkerControlChannel {
     private readonly peer: HostedWorkerControlPeer,
     private readonly hooks: HostedWorkerControlChannelHooks = {}
   ) {
+    // Registry registration itself is idempotent; independent channel owners are not.
+    if (registry.get(authenticated.workerId)) {
+      throw new HostedWorkerRegistryError("HOSTED_WORKER_ALREADY_CONNECTED", "Hosted worker already has a control channel");
+    }
     this.#channelBinding = authenticated.channelBinding;
     this.#registration = this.registry.register(authenticated);
   }
@@ -147,6 +151,7 @@ export class HostedWorkerControlChannel {
         "Hosted worker control bind delivery failed"
       );
     }
+    this.assertCurrent(route);
     return route;
   }
 
@@ -162,12 +167,12 @@ export class HostedWorkerControlChannel {
     }
   }
 
-  async revokeIntervention(route: HostedWorkerRouteLease): Promise<void> {
+  async revokeIntervention(route: HostedWorkerRouteLease, commit?: () => void): Promise<void> {
     this.#assertOpen();
     this.assertCurrent(route);
     // Fence local delivery before attempting either propagation path. Neither an operator-surface
     // callback failure nor a remote worker notification failure may restore routing authority.
-    this.registry.releaseIntervention(route);
+    this.registry.beginRevocation(route);
     const propagationOk = await this.#notifyInvalidated([route], "explicit_revoke");
 
     let deliveryFailed = false;
@@ -198,6 +203,10 @@ export class HostedWorkerControlChannel {
         "Hosted worker control revoke delivery failed"
       );
     }
+    // The admission fence spans the asynchronous propagation and the synchronous lifecycle commit.
+    // A failure leaves the fence in place; recovery must reissue rather than revive this lease.
+    commit?.();
+    this.registry.completeRevocation(route);
   }
 
   async disconnect(): Promise<HostedWorkerRouteLease[]> {

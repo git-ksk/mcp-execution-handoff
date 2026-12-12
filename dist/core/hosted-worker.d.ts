@@ -44,7 +44,7 @@ export interface HostedWorkerRouteLease {
  * A worker identity is principal-bound for the registry lifetime. Reconnect is allowed only after
  * the current channel is disconnected and increments the worker generation. An intervention may
  * reconnect at the same epoch only to the same worker identity; moving it to another worker
- * requires a strictly newer intervention epoch.
+ * requires a fresh intervention. Terminal release fences the retired epoch across worker reconnects.
  */
 export declare class HostedWorkerRegistry {
     private readonly now;
@@ -59,6 +59,10 @@ export declare class HostedWorkerRegistry {
     bindIntervention(request: HostedWorkerRouteRequest): HostedWorkerRouteLease;
     assertCurrent(route: HostedWorkerRouteLease): void;
     releaseIntervention(route: HostedWorkerRouteLease): void;
+    /** Fence admission until remote revocation and the synchronous lifecycle transition complete. */
+    beginRevocation(route: HostedWorkerRouteLease): void;
+    completeRevocation(route: HostedWorkerRouteLease): void;
+    private retireIntervention;
     private requireWorker;
     private publicRoute;
 }

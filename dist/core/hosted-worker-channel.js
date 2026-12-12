@@ -27,6 +27,10 @@ export class HostedWorkerControlChannel {
         this.registry = registry;
         this.peer = peer;
         this.hooks = hooks;
+        // Registry registration itself is idempotent; independent channel owners are not.
+        if (registry.get(authenticated.workerId)) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_ALREADY_CONNECTED", "Hosted worker already has a control channel");
+        }
         this.#channelBinding = authenticated.channelBinding;
         this.#registration = this.registry.register(authenticated);
     }
@@ -74,6 +78,7 @@ export class HostedWorkerControlChannel {
             }
             throw new HostedWorkerControlChannelError("HOSTED_WORKER_CHANNEL_UNAVAILABLE", "Hosted worker control bind delivery failed");
         }
+        this.assertCurrent(route);
         return route;
     }
     assertCurrent(route) {
@@ -84,12 +89,12 @@ export class HostedWorkerControlChannel {
             throw new HostedWorkerRegistryError("HOSTED_WORKER_STALE_GENERATION", "Hosted worker route does not belong to this channel");
         }
     }
-    async revokeIntervention(route) {
+    async revokeIntervention(route, commit) {
         this.#assertOpen();
         this.assertCurrent(route);
         // Fence local delivery before attempting either propagation path. Neither an operator-surface
         // callback failure nor a remote worker notification failure may restore routing authority.
-        this.registry.releaseIntervention(route);
+        this.registry.beginRevocation(route);
         const propagationOk = await this.#notifyInvalidated([route], "explicit_revoke");
         let deliveryFailed = false;
         try {
@@ -113,6 +118,10 @@ export class HostedWorkerControlChannel {
         if (deliveryFailed) {
             throw new HostedWorkerControlChannelError("HOSTED_WORKER_CHANNEL_UNAVAILABLE", "Hosted worker control revoke delivery failed");
         }
+        // The admission fence spans the asynchronous propagation and the synchronous lifecycle commit.
+        // A failure leaves the fence in place; recovery must reissue rather than revive this lease.
+        commit?.();
+        this.registry.completeRevocation(route);
     }
     async disconnect() {
         if (this.#closed)

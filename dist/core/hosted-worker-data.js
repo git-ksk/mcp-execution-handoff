@@ -200,29 +200,32 @@ export class HostedWorkerRouteGate {
         }
         const existing = this.#routes.get(message.interventionId);
         if (message.type === "bind") {
-            if (existing && existing.epoch > message.epoch) {
+            if (existing && (existing.epoch > message.epoch
+                || (!existing.active && existing.epoch === message.epoch)
+                || (existing.active && existing.epoch !== message.epoch))) {
                 throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted worker route epoch is stale");
             }
             this.#routes.set(message.interventionId, {
+                active: true,
                 interventionId: message.interventionId,
                 epoch: message.epoch,
                 workerGeneration: message.workerGeneration
             });
             return;
         }
-        if (!existing
+        if (!existing || !existing.active
             || existing.epoch !== message.epoch
             || existing.workerGeneration !== message.workerGeneration) {
             throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted worker revoke route is stale");
         }
-        this.#routes.delete(message.interventionId);
+        existing.active = false;
     }
     frameEnvelope(interventionId, epoch, frameValue) {
         if (this.#workerGeneration === undefined) {
             throw new HostedWorkerFrameError("HOSTED_WORKER_FRAME_STALE_ROUTE", "Hosted worker frame generation is unavailable");
         }
         const route = this.#routes.get(interventionId);
-        if (!route
+        if (!route || !route.active
             || route.epoch !== epoch
             || route.workerGeneration !== this.#workerGeneration) {
             throw new HostedWorkerFrameError("HOSTED_WORKER_FRAME_STALE_ROUTE", "Hosted worker frame route is stale");
@@ -244,7 +247,7 @@ export class HostedWorkerRouteGate {
             throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted Human input generation is stale");
         }
         const route = this.#routes.get(envelope.interventionId);
-        if (!route
+        if (!route || !route.active
             || route.epoch !== envelope.epoch
             || route.workerGeneration !== envelope.workerGeneration) {
             throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted Human input route is stale");

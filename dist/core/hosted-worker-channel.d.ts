@@ -47,7 +47,7 @@ export declare class HostedWorkerControlChannel {
     registration(): HostedWorkerRegistration;
     bindIntervention(request: Omit<HostedWorkerRouteRequest, "workerId" | "workerGeneration">): Promise<HostedWorkerRouteLease>;
     assertCurrent(route: HostedWorkerRouteLease): void;
-    revokeIntervention(route: HostedWorkerRouteLease): Promise<void>;
+    revokeIntervention(route: HostedWorkerRouteLease, commit?: () => void): Promise<void>;
     disconnect(): Promise<HostedWorkerRouteLease[]>;
 }
 //# sourceMappingURL=hosted-worker-channel.d.ts.map
