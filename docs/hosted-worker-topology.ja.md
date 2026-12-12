@@ -194,3 +194,7 @@ physical deployment gateはcurrent main 5ea155ddb50aa66dc01b70ba7888175327a25b5d
 2. hosted control plane + remote/stateful Linux Chromium worker: external IPなし、inbound firewall/listenerなし、worker-owned dedicated profile/process continuityをworker generation rotation越しに維持してPASS
 
 両方のexact-revision runでdisconnect/reconnect generation fencing、hosted input/frame routing、stale worker/viewer rejection、fail-closed lifecycle-route revocation、Agent resume前のreconnect/reissue-only recoveryを確認済みです。physical Human UI interactionは別のproduct/consumer evidenceであり、hosted topology deployment gateから推定しません。
+
+### v0.6.2再受入 — 2026-12-12
+
+#330のexact candidate `76a94ddb7cd3cafe30ffb0670ab6f03b05ad3ff5` でmanaged macOS workerとremote/stateful Linux Chromium workerの両deployment gateが成功。Linux初期apt通信失敗後、同じ一時VMを1回再起動して成功した。runtime変更なしのrelease bookkeepingへ引き継ぐ。physical Human UI dogfoodは別証跡。

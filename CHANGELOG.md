@@ -4,6 +4,13 @@ All notable source releases are recorded here. npm publication, if introduced la
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-12
+
+- Harden hosted route retirement, terminal lifecycle admission fencing, unique authenticated channel ownership and latest-only frame delivery (#321–#324, #330).
+- Require remote mutation drain before acknowledgement, fail closed on uncertain mutations and retain bounded route/identity histories without unsafe eviction (#325/#326). Deployment peers must honor the documented completion contract; capacity exhaustion rejects new history rather than reviving stale authority.
+- Add regression-first tests, deterministic interleavings and 1,000 seeded model transitions; verify delayed mutation drain over real WebSocket (#327). Preserve Node >=20, source-only distribution and consumer-owned semantic verification.
+- Exact implementation candidate 76a94ddb7cd3cafe30ffb0670ab6f03b05ad3ff5 passed all 11 CI checks, deterministic consumer integration (Maps/Cinema/CUMG import preflight), and managed macOS and remote stateful Linux Chromium deployment gates. Remote bootstrap required one retry after an apt network error; both gates then passed and temporary deployment resources were removed. Physical UI dogfood and production consumer rollout are not claimed.
+
 ## [0.6.1] - 2026-12-12
 
 - Remediate six dependency advisories (ten Dependabot findings) by updating MCP server/core to 2.3.1, ws to 8.23.0 and transitive Zod to 4.6.7 (#315). npm audit and open Dependabot alerts were zero on the maintenance baseline.
