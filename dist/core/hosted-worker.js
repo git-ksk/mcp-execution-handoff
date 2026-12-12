@@ -6,6 +6,13 @@ export class HostedWorkerRegistryError extends Error {
         this.name = "HostedWorkerRegistryError";
     }
 }
+function boundedCapacity(value, fallback, max) {
+    const result = value ?? fallback;
+    if (!Number.isSafeInteger(result) || result < 1 || result > max) {
+        throw new HostedWorkerRegistryError("HOSTED_WORKER_INVALID", "Invalid hosted registry capacity");
+    }
+    return result;
+}
 const REGISTRATION_KEYS = new Set(["workerId", "principalBinding", "channelBinding"]);
 const ROUTE_KEYS = new Set(["interventionId", "epoch", "principalBinding", "workerId", "workerGeneration"]);
 function boundedString(value, min, max) {
@@ -56,8 +63,17 @@ export class HostedWorkerRegistry {
     workerPrincipals = new Map();
     workerGenerations = new Map();
     routes = new Map();
-    constructor(now = Date.now) {
+    maxWorkerIdentities;
+    maxRouteHistory;
+    constructor(now = Date.now, limits = {}) {
         this.now = now;
+        this.maxWorkerIdentities = boundedCapacity(limits.maxWorkerIdentities, 256, 4096);
+        this.maxRouteHistory = boundedCapacity(limits.maxRouteHistory, 4096, 65536);
+    }
+    /** Counts only; no identities or content. History is deliberately not evicted. */
+    capacity() {
+        return { workerIdentities: this.workerPrincipals.size, routeHistory: this.routes.size,
+            maxWorkerIdentities: this.maxWorkerIdentities, maxRouteHistory: this.maxRouteHistory };
     }
     register(request) {
         const parsed = parseRegistrationRequest(request);
@@ -72,6 +88,9 @@ export class HostedWorkerRegistry {
                 return { ...active.registration };
             }
             throw new HostedWorkerRegistryError("HOSTED_WORKER_ALREADY_CONNECTED", "Hosted worker already has an active authenticated channel");
+        }
+        if (pinnedPrincipal === undefined && this.workerPrincipals.size >= this.maxWorkerIdentities) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_CAPACITY_EXHAUSTED", "Hosted worker identity capacity exhausted");
         }
         const previousGeneration = this.workerGenerations.get(parsed.workerId) ?? 0;
         if (!Number.isSafeInteger(previousGeneration) || previousGeneration >= Number.MAX_SAFE_INTEGER) {
@@ -149,6 +168,9 @@ export class HostedWorkerRegistry {
             existing.active = true;
             existing.terminal = false;
             return this.publicRoute(existing);
+        }
+        if (this.routes.size >= this.maxRouteHistory) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_CAPACITY_EXHAUSTED", "Hosted route history capacity exhausted");
         }
         const route = { ...parsed, active: true, terminal: false, revoking: false };
         this.routes.set(parsed.interventionId, route);

@@ -346,7 +346,7 @@ function connectWorker(token) {
 
     if (message.kind === "control") {
       try {
-        gate.applyControl(message.message);
+        await gate.applyControlAndDrain(message.message);
         if (message.message.type === "registered") {
           registeredGeneration = message.message.workerGeneration;
         }
@@ -373,6 +373,7 @@ function connectWorker(token) {
   });
 
   ws.on("close", () => {
+    void gate.closeAndDrain().catch(() => undefined);
     for (const waiter of pending.values()) waiter.reject();
     pending.clear();
   });

@@ -120,6 +120,7 @@ export class HostedWorkerControlChannel {
         }
         // The admission fence spans the asynchronous propagation and the synchronous lifecycle commit.
         // A failure leaves the fence in place; recovery must reissue rather than revive this lease.
+        this.#assertOpen();
         commit?.();
         this.registry.completeRevocation(route);
     }

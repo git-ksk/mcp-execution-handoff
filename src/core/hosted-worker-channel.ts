@@ -31,6 +31,12 @@ export type HostedWorkerControlMessage =
     };
 
 export interface HostedWorkerControlPeer {
+  /**
+   * Resolve only after the authenticated worker applied this exact control message.
+   * Revoke must confirm admission is fenced AND admitted mutations have drained.
+   * Remote transports must await the worker's correlated acknowledgement, not a socket write.
+   * Synchronous return is valid only for a synchronously applied, quiescent in-process peer.
+   */
   send(message: Readonly<HostedWorkerControlMessage>): void | Promise<void>;
   close?(): void | Promise<void>;
 }
@@ -205,6 +211,7 @@ export class HostedWorkerControlChannel {
     }
     // The admission fence spans the asynchronous propagation and the synchronous lifecycle commit.
     // A failure leaves the fence in place; recovery must reissue rather than revive this lease.
+    this.#assertOpen();
     commit?.();
     this.registry.completeRevocation(route);
   }

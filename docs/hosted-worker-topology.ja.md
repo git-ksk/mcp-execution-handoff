@@ -47,6 +47,10 @@ stale worker generationはfail closedです。worker disconnect時は、そのge
 
 同じinterventionはtransport loss後に同一worker identityへ明示reconnectでき、同じintervention epochでの再bindingも可能です。一方、別worker identityへのmigrationは許可しません。worker replacementにはconsumer-owned reissue/revalidationでfresh interventionを作る必要があります。transport/lifecycle epochが新しいだけで別execution sessionを同一扱いしません。
 
+### bounded route historyとterminal retirement (v0.6.2)
+
+registryはprincipal pin、generation high-water mark、retired intervention epochをevictionせず保持します。既定上限はregistry lifetimeあたりworker identity 256件、intervention history 4096件、設定可能なhard maximumはそれぞれ4096件、65536件です。worker gateは認証済みchannelあたり既定4096件、hard maximum 65536件です。上限到達時は新規identity/routeを拒否し、既存の安全な処理と正当なreconnectは上限内で継続できます。失効済みepochは復活させません。新epoch自体は権限の証明ではなく、trusted control-plane callerがcanonical Human authorityを確認してからbindします。件数のみの `capacity()` で監視してください。稼働中のregistryをtombstone消去のためにrotateせず、全channelのfenceとmutation停止を確認してから隔離instanceを退役し、fresh authentication/reissue/revalidationを行います。durable route authorityの復元は禁止です。
+
 ## Data boundary
 
 worker registryが受理するのはbounded control-plane metadataだけです。extra fieldを拒否し、frame、Human input、credential/token、cookie、browser/application content、target identity、任意provider dataをroute stateへ入れません。
@@ -127,6 +131,10 @@ worker identity / generation、authenticated channel binding、operator session 
 - input shapeはdelivery前にclosed-worldかつboundedにvalidation
 
 worker/principal identityはpeer messageから受け取らず、authenticated channel contextのままです。
+
+### remote mutation drainとacknowledgement
+
+socket writeや受信ACKはmutation停止の証明ではありません。認証済みpeerの `send(revoke)` はexact worker routeのfenceと既admit mutation callbackの完了確認後にのみresolveします。reference WebSocket workerは `applyControlAndDrain()` をawaitしてACKします。旧同期 `applyControl()` は即時fenceしますが実行中mutationがあればrevoke成功を拒否します。worker gateは実行中mutationを最大1件に制限し、replay queueは持ちません。callback失敗・結果不明時はgateをfenceし、drain成功を認めません。callbackの完了は実mutation停止を意味する必要があり、detached workは契約違反です。channel喪失時は旧gateをfenceし、deploymentは置換前に `closeAndDrain()` をawaitします。ACK消失・終端処理中の切断・mutation結果不明ではAgent authorityをsuspendし続けます。reference transportにはrequestに対応した5秒のACK timeoutがあり、他のtransportも同等のbounded/authenticated acknowledgementが必要です。新worker generationだけで旧targetの停止を証明しません。
 
 ## Lifecycle termination ordering
 

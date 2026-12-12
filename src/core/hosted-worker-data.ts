@@ -254,14 +254,62 @@ export class HostedWorkerFrameIngress {
 
 export class HostedWorkerRouteGate {
   #workerGeneration: number | undefined;
+  #closed = false;
+  #uncertain = false;
+  #inFlight: Promise<void> | undefined;
+  readonly #maxRouteHistory: number;
   readonly #routes = new Map<string, WorkerRouteState>();
 
+  constructor(maxRouteHistory = 4096) {
+    if (!Number.isSafeInteger(maxRouteHistory) || maxRouteHistory < 1 || maxRouteHistory > 65536) {
+      throw new HostedHumanInputError("HOSTED_INPUT_INVALID", "Invalid worker route capacity");
+    }
+    this.#maxRouteHistory = maxRouteHistory;
+  }
+
+  capacity() { return { routeHistory: this.#routes.size, maxRouteHistory: this.#maxRouteHistory }; }
+
+  /** Legacy synchronous path: fences immediately but cannot confirm an asynchronous mutation drain. */
   applyControl(message: Readonly<HostedWorkerControlMessage>): void {
-    if (message.version !== 1) {
+    this.#applyControl(message);
+    if (message.type === "revoke" && this.#inFlight) {
+      throw new HostedHumanInputError("HOSTED_INPUT_BUSY", "Worker mutation drain requires acknowledgement");
+    }
+  }
+
+  /** Remote control ACK must await this method, not just delivery or admission fencing. */
+  async applyControlAndDrain(message: Readonly<HostedWorkerControlMessage>): Promise<void> {
+    this.#applyControl(message);
+    if (message.type === "revoke") {
+      await this.#inFlight;
+      this.#assertCertain();
+    }
+  }
+
+  /** Fence the entire old channel before a replacement gate can be admitted. */
+  async closeAndDrain(): Promise<void> {
+    this.#closed = true;
+    for (const route of this.#routes.values()) route.active = false;
+    await this.#inFlight;
+    this.#assertCertain();
+  }
+
+  #assertCertain(): void {
+    if (this.#uncertain) throw new HostedHumanInputError("HOSTED_INPUT_TRANSPORT_FAILURE", "Worker mutation outcome is uncertain");
+  }
+
+  #assertOpen(): void {
+    if (this.#closed) throw new HostedHumanInputError("HOSTED_INPUT_CLOSED", "Worker channel is closed");
+    this.#assertCertain();
+  }
+
+  #applyControl(message: Readonly<HostedWorkerControlMessage>): void {
+    this.#assertOpen();
+    if (!message || typeof message !== "object" || message.version !== 1) {
       throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted worker control version is stale");
     }
     if (message.type === "registered") {
-      if (!Number.isSafeInteger(message.workerGeneration) || message.workerGeneration <= 0) {
+      if (!exactKeys(message, ["version", "type", "workerGeneration"]) || !Number.isSafeInteger(message.workerGeneration) || message.workerGeneration <= 0) {
         throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted worker generation is invalid");
       }
       if (this.#workerGeneration !== undefined && this.#workerGeneration !== message.workerGeneration) {
@@ -275,8 +323,20 @@ export class HostedWorkerRouteGate {
       throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted worker control generation is stale");
     }
 
+    if ((message.type !== "bind" && message.type !== "revoke")
+      || !exactKeys(message, ["version", "type", "interventionId", "epoch", "workerGeneration"])
+      || typeof message.interventionId !== "string" || message.interventionId.length < 1 || message.interventionId.length > 160
+      || /[\0\r\n]/.test(message.interventionId) || !Number.isSafeInteger(message.epoch) || message.epoch < 0) {
+      throw new HostedHumanInputError("HOSTED_INPUT_INVALID", "Invalid hosted worker control message");
+    }
     const existing = this.#routes.get(message.interventionId);
     if (message.type === "bind") {
+      if (this.#inFlight && (!existing || !existing.active)) {
+        throw new HostedHumanInputError("HOSTED_INPUT_BUSY", "Worker mutation is still in flight");
+      }
+      if (!existing && this.#routes.size >= this.#maxRouteHistory) {
+        throw new HostedHumanInputError("HOSTED_INPUT_BUSY", "Worker route history capacity exhausted");
+      }
       if (existing && (existing.epoch > message.epoch
         || (!existing.active && existing.epoch === message.epoch)
         || (existing.active && existing.epoch !== message.epoch))) {
@@ -304,7 +364,7 @@ export class HostedWorkerRouteGate {
     epoch: number,
     frameValue: unknown
   ): HostedWorkerFrameEnvelope {
-    if (this.#workerGeneration === undefined) {
+    if (this.#closed || this.#uncertain || this.#workerGeneration === undefined) {
       throw new HostedWorkerFrameError(
         "HOSTED_WORKER_FRAME_STALE_ROUTE",
         "Hosted worker frame generation is unavailable"
@@ -333,7 +393,10 @@ export class HostedWorkerRouteGate {
     envelope: Readonly<HostedWorkerInputEnvelope>,
     onInput: (input: HostedHumanInput) => void | Promise<void>
   ): Promise<void> {
-    if (envelope.version !== HOSTED_WORKER_DATA_PROTOCOL_VERSION
+    this.#assertOpen();
+    if (this.#inFlight) throw new HostedHumanInputError("HOSTED_INPUT_BUSY", "Worker mutation is already in flight");
+    if (!envelope || typeof envelope !== "object" || !exactKeys(envelope, ["version", "type", "interventionId", "epoch", "workerGeneration", "input"])
+      || envelope.version !== HOSTED_WORKER_DATA_PROTOCOL_VERSION
       || envelope.type !== "human_input"
       || this.#workerGeneration === undefined
       || envelope.workerGeneration !== this.#workerGeneration) {
@@ -346,6 +409,19 @@ export class HostedWorkerRouteGate {
       throw new HostedHumanInputError("HOSTED_INPUT_STALE_ROUTE", "Hosted Human input route is stale");
     }
     const input = parseHostedHumanInput(envelope.input);
-    await onInput(input);
+    // Install the drain promise before invoking consumer code, including reentrant callbacks.
+    let finish!: () => void;
+    this.#inFlight = new Promise<void>(resolve => { finish = resolve; });
+    try {
+      await onInput(input);
+    } catch (error) {
+      // Rejected mutation may be indeterminate; a later revoke must not certify quiescence.
+      this.#uncertain = true;
+      for (const current of this.#routes.values()) current.active = false;
+      throw error;
+    } finally {
+      this.#inFlight = undefined;
+      finish();
+    }
   }
 }
