@@ -4,6 +4,12 @@ All notable source releases are recorded here. npm publication, if introduced la
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-12
+
+- Remediate six dependency advisories (ten Dependabot findings) by updating MCP server/core to 2.3.1, ws to 8.23.0 and transitive Zod to 4.6.7 (#315). npm audit and open Dependabot alerts were zero on the maintenance baseline.
+- Consolidate SHA-pinned CI dependency updates (#316), and update compatible development dependencies (#318). Preserve Node >=20, existing authority contracts and source-only delivery. Defer werift 0.25.x because it requires Node >=22 (#304/#317).
+- Validate the combined maintenance candidate with full CI, Maps Browser MCP deterministic integration and CUMG public-export import preflight. No fresh physical consumer/deployment acceptance is claimed. MCP SDK dependency license metadata is Apache-2.0; the project license remains MIT.
+
 ## [0.6.0] - 2026-09-27
 
 - Make Browser Human takeover startup, failure, and terminal states explicit without widening authority (#263/#264/#265/#266/#268): WebRTC and managed WSS share bounded content-free status presentation, revoked/exhausted locators retain only a principal-bound terminal tombstone, and natural TTL expiry renders the same terminal surface without reviving stale input, fallback, or transport authority.
