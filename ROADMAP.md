@@ -16,7 +16,7 @@ The npm package remains `private: true`. npm publication is not required for the
 
 At restart, the source release was v0.6.0 (published 2026-09-27). Six feature/research issues and 11 dependency-update PRs are open at inventory time. #295 has existing local implementation/test changes but is uncommitted and unaccepted; it is not complete.
 
-Following v0.6.1 maintenance, the next planned lines are v0.7.0 (consumer lifecycle/recovery) and conditional v0.8.0 (host parity). #211/#125 remain independent authority research. Release and new host-support claims require the exit criteria below.
+v0.6.1 maintenance is published. Independent synthetic API review of released dist reproduced four hosted authority/concurrency defects, so v0.6.2 hardening precedes v0.7.0 (consumer lifecycle/recovery), followed by conditional v0.8.0 (host parity). #211/#125 remain independent authority research. Release and new host-support claims require the exit criteria below.
 
 ### Established acceptance baseline — 2026-09-06
 
@@ -81,7 +81,7 @@ The release gate #119 closed after the v0.2.0 tag and GitHub Release were verifi
 | #295 | v0.7.0 — Consumer Lifecycle & Recovery | **Open / local implementation in progress, unaccepted.** Expose an authoritative Human mutation-lease acquisition event for consumer FSM composition. |
 | #125 | Authority Research — Desktop Escalation | Design broader explicit Human-only Desktop Handoff only if #211 or another physical workflow proves bounded Window/successor authority insufficient; no silent Window-to-Desktop fallback. |
 | #19 | v0.5.0 provider-neutral connectivity | **Complete.** Handoff-owned provider-neutral connectivity contract established and source release published. |
-| #12 | v0.6.0 hosted topology | **Complete / v0.6.0 contract.** Core covers authenticated outbound worker registration, principal/worker-generation fencing, intervention routing, independent operator/viewer vs worker lifetimes, latest-only frames, fail-closed revocation, lifecycle termination fencing, reissue-only restart recovery, no-replay Human input, and worker-origin frame provenance. Deterministic real-WebSocket, hosted/local-macOS-worker, and remote/stateful-Linux-Chromium deployment acceptances are green on exact revisions; the final two deployment gates were rerun together on then-current main 5ea155d. See [hosted worker topology](docs/hosted-worker-topology.md). |
+| #12 | v0.6.0 hosted topology | **Complete / v0.6.0 contract.** Core covers authenticated outbound worker registration, principal/worker-generation fencing, intervention routing, independent operator/viewer vs worker lifetimes, latest-only frames, fail-closed revocation, lifecycle termination fencing, reissue-only restart recovery, no-replay Human input, and worker-origin frame provenance. Deterministic real-WebSocket, hosted/local-macOS-worker, and remote/stateful-Linux-Chromium deployment acceptances are green on exact revisions; the final two deployment gates were rerun together on then-current main 5ea155d. See [hosted worker topology](docs/hosted-worker-topology.md). Post-release authority/concurrency review findings are tracked in v0.6.2 (#321–#327). |
 
 ## Product Readiness — independent cross-cutting track
 
@@ -99,7 +99,7 @@ explicit signing/notarization or distro/ABI/provenance/rollback gates before pro
 
 Upgrade/rollback never restores stale locator/capability/generation/media/input authority. Durable
 recovery remains `reissue_and_revalidate`, and consumer semantic verification/replay policy remains
-consumer-owned. #237 is complete: deterministic immutable consumer refresh/staging now standardizes source-pinned upgrades without moving deployment, readiness, traffic switching, credentials, or consumer semantics into Handoff. The bounded v0.4.5 authority/queue gate (#255/#256/#257), #19, and #12 are complete; v0.6.1 maintenance is complete; v0.7.0 consumer lifecycle/recovery is next. Human-visible lifecycle quality is also part of this track: #150 is complete, with physical OK/Cancel evidence that stale LocalAuthentication presentation is cleared as soon as the exact target disappears while semantic success remains consumer-owned.
+consumer-owned. #237 is complete: deterministic immutable consumer refresh/staging now standardizes source-pinned upgrades without moving deployment, readiness, traffic switching, credentials, or consumer semantics into Handoff. The bounded v0.4.5 authority/queue gate (#255/#256/#257), #19, and #12 are complete; v0.6.1 maintenance is complete; v0.6.2 authority/concurrency hardening precedes v0.7.0 consumer lifecycle/recovery. Human-visible lifecycle quality is also part of this track: #150 is complete, with physical OK/Cancel evidence that stale LocalAuthentication presentation is cleared as soon as the exact target disappears while semantic success remains consumer-owned.
 
 See [Product readiness and consumer compatibility](docs/product-readiness.md).
 
@@ -231,7 +231,7 @@ Exit discipline for this line:
 - deterministic and relevant physical acceptance stays attached to the exact revision being claimed;
 - source release/tagging and npm publication remain separate decisions.
 
-As of 2026-12-12, release lines through v0.6.0 are complete. Six existing issues remain open: v0.7.0 (#295/#254), conditional v0.8.0 (#227/#228), and independent authority research (#211/#125). New work must be classified when created.
+As of 2026-12-12, source releases through v0.6.1 are published. Next release gate: v0.6.2 (#321–#327), then v0.7.0 (#295/#254) and conditional v0.8.0 (#227/#228). Independent authority research #211/#125, Node compatibility decision #317, and maintainability follow-up #328 remain version-uncommitted. New work must be classified when created.
 
 ## v0.4.2 — Maintenance
 
@@ -377,9 +377,34 @@ Review dependency-update PRs #273/#296/#301/#302/#303/#304/#305/#310/#311/#312/#
 - Preserve existing API and authority invariants; defer incompatible changes to a separate release.
 - Require full `npm run check`, committed dist/consumer artifact gate and affected consumer regressions on the exact candidate, then align release/tag and documentation. npm publication remains separate.
 
-Maintenance implementation landed in #315/#316/#318. #304 (werift 0.25.x) is deferred to compatibility decision gate #317 (version uncommitted); Node >=20 stays supported.
+Maintenance implementation landed in #315/#316/#318 and v0.6.1 was published on 2026-12-12 (#319/#320). #304 (werift 0.25.x) is deferred to compatibility decision gate #317 (version uncommitted); Node >=20 stays supported.
+
+## v0.6.2 — Authority & Hosted Concurrency Hardening
+
+**Priority: prerequisite to v0.7.0.** Milestone #20. Independent synthetic API probes against released v0.6.1 dist (f3377d6) reproduced #321–#324; no production incident is established. #325/#326 are investigation gates, not confirmed defects. Preserve the architecture and fix existing authority invariants rather than expanding features or rewriting the system.
+
+| Issue | Priority | Exit condition |
+| --- | --- | --- |
+| #321 | P1 | Reject resurrection of terminally revoked leases at registry and worker; distinguish legitimate newer-generation reconnect. |
+| #322 | P1 | Fence admission at terminal intent and maintain exclusive Agent/Human mutation under Done/Cancel/expiry versus bind/reconnect races. |
+| #323 | P2 | Never dispatch an older pending frame after a newer frame when backpressure clears. |
+| #324 | P2 | Unique authenticated channel ownership; duplicate open and stale disconnect cannot fence the current owner. |
+| #325 | P1 investigation | Prove remote mutation-stop/drain/ACK semantics with failure injection; fix any gap. |
+| #326 | P2 investigation | Prove bounded registry history, retention and churn; enforce safe limits without reviving stale leases. |
+| #327 | P1 test gate | Reproduction regressions, deterministic model/property-style tests, asynchronous interleavings and existing transport/consumer regressions. |
+
+Release exit gate:
+
+- Reproduce #321–#324 before fixing and pass the same regressions afterwards. Record evidence and necessary fixes for #325/#326. All seven gates must be satisfied before release.
+- Verify invariants (exclusive mutation authority, no revoked lease resurrection, no stale input replay, latest-only frames and bounded state). Exercise deterministic bind/revoke/reconnect/disconnect/Done/Cancel/expiry interleavings, delayed/failed ACKs and in-flight mutation; record reproducible seeds/traces.
+- Review adjacent Browser/Window/Terminal and checkpoint-failure boundaries. Reuse the existing test runner and CI; avoid redundant workflows or dependencies.
+- Require full check, committed dist gate, real WebSocket hosted loopback and affected consumer regressions on the exact candidate. Record relevant physical acceptance separately for changed physical behavior; do not transfer historical evidence to a new revision automatically.
+- Preserve Node >=20, consumer-owned semantic verification/recovery and private source-only delivery. No authority widening. Preserve and rebase existing #295 changes onto the hardened baseline for acceptance after v0.6.2.
+- #328 broker/runtime responsibility review is non-blocking and version-uncommitted. Do not mix a large refactor into the corrective release.
 
 ## v0.7.0 — Consumer Lifecycle & Recovery
+
+Requires completion of v0.6.2 (#321–#327).
 
 - #295: emit a provider-neutral event bound to intervention/epoch/generation only after authoritative Human mutation-lease acquisition. Verify duplicate, stale, rejection, reconnect, transport fallback and callback-failure conformance and consumer FSM integration. Existing local changes require review and are not completion evidence.
 - #254: validate a consumer-owned target/session reconstruction-required hook with a real consumer. No stale authority restoration, action/Human input replay or transfer of browser/profile/process/deployment ownership. Preserve reissue_and_revalidate.
@@ -389,7 +414,7 @@ Maintenance implementation landed in #315/#316/#318. #304 (werift 0.25.x) is def
 
 - #227: bounded Windows Browser parity; dedicated Windows host + mobile physical acceptance required.
 - #228: Linux-native same-process successor-window lineage; unique ownership/focus/modal evidence, predecessor fencing, ambiguity fail-closed and physical acceptance required.
-- Defer/reclassify scope if concrete consumer need or physical test environment is unavailable. No implicit host-support or authority widening. Does not block v0.6.1/v0.7.0.
+- Defer/reclassify scope if concrete consumer need or physical test environment is unavailable. No implicit host-support or authority widening. Does not block v0.6.2/v0.7.0.
 
 ## Authority Research — version uncommitted
 
