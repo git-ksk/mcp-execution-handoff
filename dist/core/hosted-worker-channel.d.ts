@@ -18,6 +18,12 @@ export type HostedWorkerControlMessage = {
     workerGeneration: number;
 };
 export interface HostedWorkerControlPeer {
+    /**
+     * Resolve only after the authenticated worker applied this exact control message.
+     * Revoke must confirm admission is fenced AND admitted mutations have drained.
+     * Remote transports must await the worker's correlated acknowledgement, not a socket write.
+     * Synchronous return is valid only for a synchronously applied, quiescent in-process peer.
+     */
     send(message: Readonly<HostedWorkerControlMessage>): void | Promise<void>;
     close?(): void | Promise<void>;
 }
@@ -47,7 +53,7 @@ export declare class HostedWorkerControlChannel {
     registration(): HostedWorkerRegistration;
     bindIntervention(request: Omit<HostedWorkerRouteRequest, "workerId" | "workerGeneration">): Promise<HostedWorkerRouteLease>;
     assertCurrent(route: HostedWorkerRouteLease): void;
-    revokeIntervention(route: HostedWorkerRouteLease): Promise<void>;
+    revokeIntervention(route: HostedWorkerRouteLease, commit?: () => void): Promise<void>;
     disconnect(): Promise<HostedWorkerRouteLease[]>;
 }
 //# sourceMappingURL=hosted-worker-channel.d.ts.map

@@ -109,7 +109,7 @@ async function connectOnce(expectedGeneration) {
 
     if (message.kind === "control") {
       try {
-        gate.applyControl(message.message);
+        await gate.applyControlAndDrain(message.message);
         if (message.message.type === "registered") registeredGeneration = message.message.workerGeneration;
         sendJson(ws, { kind: "ack", id: message.id });
       } catch {
@@ -171,6 +171,7 @@ async function connectOnce(expectedGeneration) {
 
   await once(ws, "open");
   const [code] = await once(ws, "close");
+  await gate.closeAndDrain();
   for (const waiter of pending.values()) waiter.reject();
   pending.clear();
 

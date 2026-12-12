@@ -176,7 +176,7 @@ async function connectOnce(expectedGeneration, evidence) {
 
     if (message.kind === "control") {
       try {
-        gate.applyControl(message.message);
+        await gate.applyControlAndDrain(message.message);
         if (message.message.type === "registered") {
           registeredGeneration = message.message.workerGeneration;
           if (evidence && !evidencePromise) {
@@ -243,6 +243,7 @@ async function connectOnce(expectedGeneration, evidence) {
 
   await once(ws, "open");
   const [code] = await once(ws, "close");
+  await gate.closeAndDrain();
   if (evidencePromise) await evidencePromise;
   for (const waiter of pending.values()) waiter.reject();
   pending.clear();

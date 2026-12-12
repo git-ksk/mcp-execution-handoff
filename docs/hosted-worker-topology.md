@@ -47,6 +47,10 @@ A stale worker generation fails closed. Worker disconnect immediately invalidate
 
 The same intervention may explicitly reconnect to the same worker identity after transport loss, including at the same intervention epoch, but it cannot migrate to another worker identity. Worker replacement requires consumer-owned reissue/revalidation that creates a fresh intervention. This avoids treating a newer transport or lifecycle epoch as proof that a different execution session is equivalent.
 
+### Bounded route history and terminal retirement (v0.6.2)
+
+The registry retains principal pins, generation high-water marks and retired intervention epochs without eviction. Defaults: 256 distinct worker identities and 4096 distinct intervention histories per registry lifetime; configurable hard maxima 4096 and 65536 respectively. The worker gate defaults to 4096 histories per authenticated channel, hard maximum 65536. Exhaustion rejects new identities/routes; existing safe operations and legitimate reconnects continue within capacity. Retired epochs cannot be resurrected. A new epoch is not permission: the trusted control-plane caller must prove current canonical Human authority before binding. Plan capacity and monitor count-only `capacity()` snapshots. Do not rotate a live registry to clear tombstones: only retire an isolated instance after fencing all channels and proving mutation quiescence, then follow fresh authentication/reissue/revalidation. No durable route authority is recovered.
+
 ## Data boundary
 
 The worker registry admits bounded control-plane metadata only. It rejects extra fields so frame data, Human input, credential/token material, cookies, browser/application content, target identity, and arbitrary provider data cannot become route state.
@@ -127,6 +131,10 @@ Worker identity/generation, authenticated channel binding, operator session id/v
 - input shapes are closed-world and bounded before delivery.
 
 Worker/principal identity remains authenticated-channel context rather than peer-supplied message data.
+
+### Remote mutation drain and acknowledgement
+
+A socket write or receipt ACK is not a mutation-stop proof. The authenticated peer's `send(revoke)` must resolve only after the exact worker route is fenced and admitted mutation callbacks have completed. Reference WebSocket workers await `applyControlAndDrain()` before ACK; the legacy synchronous `applyControl()` fences immediately but rejects a revoke with pending work. A worker accepts at most one in-flight mutation, no replay queue; a failed/indeterminate callback fences the gate and prevents successful drain acknowledgement. The callback itself must settle only when the underlying mutation has stopped; detached work violates this contract. Channel loss fences the old worker gate; deployment must await `closeAndDrain()` before replacing it. Lost ACK, disconnect during termination or uncertain mutation leaves Agent authority suspended. The reference transport has a correlated five-second ACK timeout; other transports must provide equivalent bounded, authenticated acknowledgement semantics. A new worker generation does not itself prove the old target is quiescent.
 
 ## Lifecycle termination ordering
 

@@ -44,8 +44,12 @@ export class HostedInterventionRouteLifecycle<
    */
   async markHumanDone(): Promise<ExecutionIntervention<TAction, TReason>> {
     const active = this.#requireHumanActive();
-    await this.channel.revokeIntervention(this.binding.worker);
-    return this.state.markHumanComplete(active.id);
+    let completed!: ExecutionIntervention<TAction, TReason>;
+    await this.channel.revokeIntervention(this.binding.worker, () => {
+      this.#requireHumanActive();
+      completed = this.state.markHumanComplete(active.id);
+    });
+    return completed;
   }
 
   /**
@@ -54,8 +58,10 @@ export class HostedInterventionRouteLifecycle<
    */
   async cancelHuman(): Promise<void> {
     const active = this.#requireHumanActive();
-    await this.channel.revokeIntervention(this.binding.worker);
-    this.state.cancel(active.id);
+    await this.channel.revokeIntervention(this.binding.worker, () => {
+      this.#requireHumanActive();
+      this.state.cancel(active.id);
+    });
   }
 
   /**
@@ -72,8 +78,12 @@ export class HostedInterventionRouteLifecycle<
         "Hosted operator session has not expired"
       );
     }
-    await this.channel.revokeIntervention(this.binding.worker);
-    return this.state.markHumanComplete(active.id);
+    let completed!: ExecutionIntervention<TAction, TReason>;
+    await this.channel.revokeIntervention(this.binding.worker, () => {
+      this.#requireHumanActive();
+      completed = this.state.markHumanComplete(active.id);
+    });
+    return completed;
   }
 
   #requireHumanActive(): ExecutionIntervention<TAction, TReason> {

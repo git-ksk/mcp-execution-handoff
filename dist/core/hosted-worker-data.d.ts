@@ -84,7 +84,17 @@ export declare class HostedWorkerFrameIngress {
 }
 export declare class HostedWorkerRouteGate {
     #private;
+    constructor(maxRouteHistory?: number);
+    capacity(): {
+        routeHistory: number;
+        maxRouteHistory: number;
+    };
+    /** Legacy synchronous path: fences immediately but cannot confirm an asynchronous mutation drain. */
     applyControl(message: Readonly<HostedWorkerControlMessage>): void;
+    /** Remote control ACK must await this method, not just delivery or admission fencing. */
+    applyControlAndDrain(message: Readonly<HostedWorkerControlMessage>): Promise<void>;
+    /** Fence the entire old channel before a replacement gate can be admitted. */
+    closeAndDrain(): Promise<void>;
     frameEnvelope(interventionId: string, epoch: number, frameValue: unknown): HostedWorkerFrameEnvelope;
     applyHumanInput(envelope: Readonly<HostedWorkerInputEnvelope>, onInput: (input: HostedHumanInput) => void | Promise<void>): Promise<void>;
 }

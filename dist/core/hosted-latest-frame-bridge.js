@@ -94,6 +94,12 @@ export class HostedLatestFrameBridge {
             this.#replacePending(parsedFrame);
             return;
         }
+        // A newly published frame supersedes any older pending frame even when the
+        // transport becomes writable before the explicit drain callback arrives.
+        if (this.#pending) {
+            this.#droppedFrames += 1;
+            this.#pending = undefined;
+        }
         await this.#sendLoop(parsedFrame);
     }
     /** Call when the transport reports writable/drained state. */

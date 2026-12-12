@@ -293,6 +293,9 @@ async function expectAuthRejected() {
 function connectWorker(token) {
   const gate = new HostedWorkerRouteGate();
   const appliedInputs = [];
+  let mutationBarrier;
+  let mutationEntered = false;
+  let revokeEntered = false;
   const pending = new Map();
   let sequence = 0;
   let registeredGeneration;
@@ -346,7 +349,8 @@ function connectWorker(token) {
 
     if (message.kind === "control") {
       try {
-        gate.applyControl(message.message);
+        if (message.message.type === "revoke") revokeEntered = true;
+        await gate.applyControlAndDrain(message.message);
         if (message.message.type === "registered") {
           registeredGeneration = message.message.workerGeneration;
         }
@@ -359,7 +363,9 @@ function connectWorker(token) {
 
     if (message.kind === "human_input") {
       try {
-        await gate.applyHumanInput(message.envelope, (input) => {
+        await gate.applyHumanInput(message.envelope, async (input) => {
+          mutationEntered = true;
+          if (mutationBarrier) await mutationBarrier;
           appliedInputs.push(input);
         });
         sendJson(ws, { kind: "ack", id: message.id });
@@ -373,6 +379,7 @@ function connectWorker(token) {
   });
 
   ws.on("close", () => {
+    void gate.closeAndDrain().catch(() => undefined);
     for (const waiter of pending.values()) waiter.reject();
     pending.clear();
   });
@@ -381,6 +388,9 @@ function connectWorker(token) {
     ws,
     gate,
     appliedInputs,
+    get mutationEntered() { return mutationEntered; },
+    get revokeEntered() { return revokeEntered; },
+    blockMutation(promise) { mutationBarrier = promise; mutationEntered = false; },
     get registeredGeneration() { return registeredGeneration; },
     async opened() {
       await once(ws, "open");
@@ -637,7 +647,27 @@ try {
   assert.equal(worker2.appliedInputs.length, 1);
   assert.deepEqual(worker2.appliedInputs[0], { kind: "text", text: "acceptance-text" });
 
-  await channel2.revokeIntervention(route2);
+  // Real WebSocket ACK must remain pending until a previously admitted mutation drains.
+  let unblockMutation;
+  worker2.blockMutation(new Promise(resolve => { unblockMutation = resolve; }));
+  const inFlight = inputBridge2.dispatch({ kind: "key", key: "Enter" });
+  await waitFor("worker mutation entered", () => worker2.mutationEntered);
+  let revokeAcknowledged = false;
+  const revocation = channel2.revokeIntervention(route2).then(() => { revokeAcknowledged = true; });
+  try {
+    await waitFor("worker revoke entered", () => worker2.revokeEntered);
+    assert.equal(revokeAcknowledged, false);
+    assert.throws(() => registry.assertCurrent(route2));
+    assert.throws(() => worker2.frameEnvelope(INTERVENTION_ID, EPOCH, 3));
+    await assert.rejects(channel2.bindIntervention({
+      interventionId: INTERVENTION_ID, epoch: EPOCH + 1, principalBinding: PRINCIPAL_A
+    }));
+  } finally {
+    unblockMutation();
+    await Promise.all([inFlight, revocation]);
+  }
+  assert.equal(revokeAcknowledged, true);
+  assert.equal(worker2.appliedInputs.length, 2);
   assert.ok(context2.invalidations.some((entry) =>
     entry.reason === "explicit_revoke" && entry.count === 1
   ));
@@ -681,6 +711,7 @@ try {
     duplicateWorkerRejected: true,
     principalRebindRejected: true,
     alternateWorkerReassignmentRejected: true,
+    remoteMutationDrainBeforeAck: true,
     recoveryRequiresReissue: true
   }) + "\n");
   process.stdout.write("HOSTED_TOPOLOGY_ACCEPTANCE_OK\n");

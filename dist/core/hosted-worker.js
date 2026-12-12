@@ -6,6 +6,13 @@ export class HostedWorkerRegistryError extends Error {
         this.name = "HostedWorkerRegistryError";
     }
 }
+function boundedCapacity(value, fallback, max) {
+    const result = value ?? fallback;
+    if (!Number.isSafeInteger(result) || result < 1 || result > max) {
+        throw new HostedWorkerRegistryError("HOSTED_WORKER_INVALID", "Invalid hosted registry capacity");
+    }
+    return result;
+}
 const REGISTRATION_KEYS = new Set(["workerId", "principalBinding", "channelBinding"]);
 const ROUTE_KEYS = new Set(["interventionId", "epoch", "principalBinding", "workerId", "workerGeneration"]);
 function boundedString(value, min, max) {
@@ -48,7 +55,7 @@ function parseRouteRequest(value) {
  * A worker identity is principal-bound for the registry lifetime. Reconnect is allowed only after
  * the current channel is disconnected and increments the worker generation. An intervention may
  * reconnect at the same epoch only to the same worker identity; moving it to another worker
- * requires a strictly newer intervention epoch.
+ * requires a fresh intervention. Terminal release fences the retired epoch across worker reconnects.
  */
 export class HostedWorkerRegistry {
     now;
@@ -56,8 +63,17 @@ export class HostedWorkerRegistry {
     workerPrincipals = new Map();
     workerGenerations = new Map();
     routes = new Map();
-    constructor(now = Date.now) {
+    maxWorkerIdentities;
+    maxRouteHistory;
+    constructor(now = Date.now, limits = {}) {
         this.now = now;
+        this.maxWorkerIdentities = boundedCapacity(limits.maxWorkerIdentities, 256, 4096);
+        this.maxRouteHistory = boundedCapacity(limits.maxRouteHistory, 4096, 65536);
+    }
+    /** Counts only; no identities or content. History is deliberately not evicted. */
+    capacity() {
+        return { workerIdentities: this.workerPrincipals.size, routeHistory: this.routes.size,
+            maxWorkerIdentities: this.maxWorkerIdentities, maxRouteHistory: this.maxRouteHistory };
     }
     register(request) {
         const parsed = parseRegistrationRequest(request);
@@ -72,6 +88,9 @@ export class HostedWorkerRegistry {
                 return { ...active.registration };
             }
             throw new HostedWorkerRegistryError("HOSTED_WORKER_ALREADY_CONNECTED", "Hosted worker already has an active authenticated channel");
+        }
+        if (pinnedPrincipal === undefined && this.workerPrincipals.size >= this.maxWorkerIdentities) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_CAPACITY_EXHAUSTED", "Hosted worker identity capacity exhausted");
         }
         const previousGeneration = this.workerGenerations.get(parsed.workerId) ?? 0;
         if (!Number.isSafeInteger(previousGeneration) || previousGeneration >= Number.MAX_SAFE_INTEGER) {
@@ -131,6 +150,10 @@ export class HostedWorkerRegistry {
             if (existing.principalBinding !== parsed.principalBinding || existing.workerId !== parsed.workerId) {
                 throw new HostedWorkerRegistryError("HOSTED_WORKER_ROUTE_CONFLICT", "Hosted worker route cannot move to another principal or worker identity");
             }
+            if (existing.revoking || (existing.terminal && parsed.epoch <= existing.epoch)
+                || (existing.active && parsed.epoch !== existing.epoch)) {
+                throw new HostedWorkerRegistryError("HOSTED_WORKER_ROUTE_CONFLICT", "Hosted worker route is active at another epoch or terminally fenced");
+            }
             if (existing.epoch > parsed.epoch) {
                 throw new HostedWorkerRegistryError("HOSTED_WORKER_ROUTE_CONFLICT", "Hosted worker route epoch is stale");
             }
@@ -143,9 +166,13 @@ export class HostedWorkerRegistry {
             existing.epoch = parsed.epoch;
             existing.workerGeneration = parsed.workerGeneration;
             existing.active = true;
+            existing.terminal = false;
             return this.publicRoute(existing);
         }
-        const route = { ...parsed, active: true };
+        if (this.routes.size >= this.maxRouteHistory) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_CAPACITY_EXHAUSTED", "Hosted route history capacity exhausted");
+        }
+        const route = { ...parsed, active: true, terminal: false, revoking: false };
         this.routes.set(parsed.interventionId, route);
         return this.publicRoute(route);
     }
@@ -166,6 +193,22 @@ export class HostedWorkerRegistry {
         }
     }
     releaseIntervention(route) {
+        this.retireIntervention(route, false);
+    }
+    /** Fence admission until remote revocation and the synchronous lifecycle transition complete. */
+    beginRevocation(route) {
+        this.retireIntervention(route, true);
+    }
+    completeRevocation(route) {
+        const current = this.routes.get(route.interventionId);
+        if (!current || !current.revoking || current.epoch !== route.epoch
+            || current.workerId !== route.workerId || current.workerGeneration !== route.workerGeneration
+            || current.principalBinding !== route.principalBinding) {
+            throw new HostedWorkerRegistryError("HOSTED_WORKER_STALE_GENERATION", "Hosted revocation is no longer current");
+        }
+        current.revoking = false;
+    }
+    retireIntervention(route, revoking) {
         const parsed = parseRouteRequest(route);
         const current = this.routes.get(parsed.interventionId);
         if (!current || !current.active) {
@@ -178,6 +221,8 @@ export class HostedWorkerRegistry {
             throw new HostedWorkerRegistryError("HOSTED_WORKER_STALE_GENERATION", "Hosted worker route release is stale");
         }
         current.active = false;
+        current.terminal = true;
+        current.revoking = revoking;
     }
     requireWorker(workerId) {
         if (!boundedString(workerId, 1, 160)) {
