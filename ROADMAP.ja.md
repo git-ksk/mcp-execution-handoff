@@ -6,9 +6,9 @@
 
 このロードマップはリリース日程ではなく、プロダクトと公開contractの方向性、および各milestoneの完了条件を示します。必要に応じてpre-1.0 versionを追加します。`0.9` の次が必ず `1.0` である必要もありません。
 
-## 現在のbaseline: v0.6.0
+## 現在のbaseline: v0.6.1
 
-v0.6.0 が現在のGitHub/source-release baselineです。既存Browser / bounded Window / bounded Terminalのauthority modelを維持しつつ、Handoff-owned provider-neutral connectivity boundary (#19) とhosted control-plane / execution-worker topology (#12) を完了しました。hosted worker registration/routingはprincipal / epoch / viewer generation / worker generationへfenceされ、Human input / frameはephemeralのまま、recoveryはreissue/revalidate-onlyです。local macOSとremote/stateful Linux Chromiumのreference deploymentもphysical acceptance済みです。
+v0.6.1 がv0.6.0の互換性を維持するsecurity/依存関係保守source-release baselineです。既存Browser / bounded Window / bounded Terminalのauthority modelを維持しつつ、Handoff-owned provider-neutral connectivity boundary (#19) とhosted control-plane / execution-worker topology (#12) を完了しました。hosted worker registration/routingはprincipal / epoch / viewer generation / worker generationへfenceされ、Human input / frameはephemeralのまま、recoveryはreissue/revalidate-onlyです。local macOSとremote/stateful Linux Chromiumのreference deploymentもphysical acceptance済みです。
 
 v0.5.0 connectivity milestoneはcompleteで、pre-hosted exact boundary（implementation 364a396、release bookkeeping 0130df5）からhistorical source releaseをbackfill済みです。v0.6.0公開後の補正releaseですが、既存v0.6.0 tagは移動・rewriteしていません。
 
@@ -16,9 +16,9 @@ npm packageは引き続き `private: true` です。npmへの公開はroadmap上
 
 ### 開発再開時点 — 2026-12-12
 
-現行source releaseはv0.6.0（2026-09-27公開）。未解決の機能・研究Issueは6件、依存関係更新PRは11件（棚卸し時点）。#295にはローカルの実装・テスト差分が存在するが、未コミット・未受入であり、完了扱いしない。
+開発再開時点のsource releaseはv0.6.0（2026-09-27公開）。未解決の機能・研究Issueは6件、依存関係更新PRは11件（棚卸し時点）。#295にはローカルの実装・テスト差分が存在するが、未コミット・未受入であり、完了扱いしない。
 
-次期計画はv0.6.1（保守）、v0.7.0（consumer lifecycle/recovery）、v0.8.0（条件付きhost parity）。#211/#125は独立したauthority researchのままとする。下記の完了条件を満たすまでリリース・対応OSの追加を宣言しない。
+v0.6.1（保守）の次期計画はv0.7.0（consumer lifecycle/recovery）、v0.8.0（条件付きhost parity）。#211/#125は独立したauthority researchのままとする。下記の完了条件を満たすまでリリース・対応OSの追加を宣言しない。
 
 ### 既存の受入実績 — 2026-09-06
 
@@ -98,7 +98,7 @@ Linux deploymentはpin済みOS/runtime dependency baselineと対応するexact-w
 binaryを配布する場合はsigning/notarizationまたはdistro/ABI/provenance/rollbackをproduct-ready claim前のgateにします。
 
 upgrade/rollbackでstale locator/capability/generation/media/input authorityを復元しません。durable recoveryは
-`reissue_and_revalidate` のままで、semantic verification/replay policyはconsumer-ownedです。#237は完了し、immutable consumer refresh/stagingをdeterministicに標準化しました。deploy、readiness、traffic switch、credential、consumer semanticsはHandoffへ移していません。v0.4.5 authority/queue gate (#255/#256/#257)、#19、#12は完了済みです。次はv0.6.1の保守とv0.7.0のconsumer lifecycle/recoveryです。Human-visible lifecycle品質も
+`reissue_and_revalidate` のままで、semantic verification/replay policyはconsumer-ownedです。#237は完了し、immutable consumer refresh/stagingをdeterministicに標準化しました。deploy、readiness、traffic switch、credential、consumer semanticsはHandoffへ移していません。v0.4.5 authority/queue gate (#255/#256/#257)、#19、#12は完了済みです。v0.6.1の保守完了後はv0.7.0のconsumer lifecycle/recoveryです。Human-visible lifecycle品質も
 このtrackに含め、#150は完了済みです。physical OK / Cancel evidenceでexact target消失時にstale LocalAuthentication presentationを消去し、semantic successはconsumer-ownedのまま維持することを確認しました。
 
 詳細は [Product Readiness / consumer compatibility](docs/product-readiness.ja.md) を参照してください。
@@ -376,6 +376,8 @@ real WebSocketを使うdeterministic loopback acceptanceでは共通outbound-wor
 - MCP SDK、werift、ws、Zodの互換性・security影響を確認し、lockfile、CI、CodeQL、dependency reviewも整合させる。
 - 既存APIとauthority invariantを維持する。互換性を壊す変更は別releaseへ切り出す。
 - exact candidateでfull `npm run check`、committed dist/consumer artifact gate、影響範囲のconsumer regressionをgreenにし、release/tag・文書を整合させる。npm publicationは別gate。
+
+保守実装は#315/#316/#318で取り込み済み。#304（werift 0.25.x）は互換性判断gate #317（version未確定）へ延期し、Node >=20対応を維持します。
 
 ## v0.7.0 — Consumer Lifecycle & Recovery
 

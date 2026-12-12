@@ -4,9 +4,9 @@
 
 This roadmap describes product and contract direction, not a release schedule. Version numbers are milestones with exit criteria; the project may insert additional pre-1.0 versions when needed. There is no requirement that `0.9` be followed by `1.0`.
 
-## Current baseline: v0.6.0
+## Current baseline: v0.6.1
 
-v0.6.0 is the current GitHub/source-release baseline. It preserves the established Browser / bounded Window / bounded Terminal authority model while completing the Handoff-owned provider-neutral connectivity boundary (#19) and hosted control-plane / execution-worker topology (#12). Hosted worker registration/routing is principal-, epoch-, viewer-generation-, and worker-generation-fenced; Human input and frames remain ephemeral; recovery stays reissue/revalidate-only; and local macOS plus remote/stateful Linux Chromium reference deployments are physically accepted.
+v0.6.1 is the compatible security/dependency maintenance source-release baseline on v0.6.0. It preserves the established Browser / bounded Window / bounded Terminal authority model while completing the Handoff-owned provider-neutral connectivity boundary (#19) and hosted control-plane / execution-worker topology (#12). Hosted worker registration/routing is principal-, epoch-, viewer-generation-, and worker-generation-fenced; Human input and frames remain ephemeral; recovery stays reissue/revalidate-only; and local macOS plus remote/stateful Linux Chromium reference deployments are physically accepted.
 
 The v0.5.0 connectivity milestone is complete and now has a historical source release cut from the exact pre-hosted boundary (implementation 364a396, release bookkeeping 0130df5). It was published after v0.6.0 to repair the missed release step without moving or rewriting the existing v0.6.0 tag.
 
@@ -14,9 +14,9 @@ The npm package remains `private: true`. npm publication is not required for the
 
 ### Development restart baseline — 2026-12-12
 
-The current source release is v0.6.0 (published 2026-09-27). Six feature/research issues and 11 dependency-update PRs are open at inventory time. #295 has existing local implementation/test changes but is uncommitted and unaccepted; it is not complete.
+At restart, the source release was v0.6.0 (published 2026-09-27). Six feature/research issues and 11 dependency-update PRs are open at inventory time. #295 has existing local implementation/test changes but is uncommitted and unaccepted; it is not complete.
 
-The next planned lines are v0.6.1 (maintenance), v0.7.0 (consumer lifecycle/recovery), and conditional v0.8.0 (host parity). #211/#125 remain independent authority research. Release and new host-support claims require the exit criteria below.
+Following v0.6.1 maintenance, the next planned lines are v0.7.0 (consumer lifecycle/recovery) and conditional v0.8.0 (host parity). #211/#125 remain independent authority research. Release and new host-support claims require the exit criteria below.
 
 ### Established acceptance baseline — 2026-09-06
 
@@ -99,7 +99,7 @@ explicit signing/notarization or distro/ABI/provenance/rollback gates before pro
 
 Upgrade/rollback never restores stale locator/capability/generation/media/input authority. Durable
 recovery remains `reissue_and_revalidate`, and consumer semantic verification/replay policy remains
-consumer-owned. #237 is complete: deterministic immutable consumer refresh/staging now standardizes source-pinned upgrades without moving deployment, readiness, traffic switching, credentials, or consumer semantics into Handoff. The bounded v0.4.5 authority/queue gate (#255/#256/#257), #19, and #12 are complete; v0.6.1 maintenance and v0.7.0 consumer lifecycle/recovery are next. Human-visible lifecycle quality is also part of this track: #150 is complete, with physical OK/Cancel evidence that stale LocalAuthentication presentation is cleared as soon as the exact target disappears while semantic success remains consumer-owned.
+consumer-owned. #237 is complete: deterministic immutable consumer refresh/staging now standardizes source-pinned upgrades without moving deployment, readiness, traffic switching, credentials, or consumer semantics into Handoff. The bounded v0.4.5 authority/queue gate (#255/#256/#257), #19, and #12 are complete; v0.6.1 maintenance is complete; v0.7.0 consumer lifecycle/recovery is next. Human-visible lifecycle quality is also part of this track: #150 is complete, with physical OK/Cancel evidence that stale LocalAuthentication presentation is cleared as soon as the exact target disappears while semantic success remains consumer-owned.
 
 See [Product readiness and consumer compatibility](docs/product-readiness.md).
 
@@ -376,6 +376,8 @@ Review dependency-update PRs #273/#296/#301/#302/#303/#304/#305/#310/#311/#312/#
 - Review compatibility and security impact of MCP SDK, werift, ws and Zod; keep lockfile, CI, CodeQL and dependency review aligned.
 - Preserve existing API and authority invariants; defer incompatible changes to a separate release.
 - Require full `npm run check`, committed dist/consumer artifact gate and affected consumer regressions on the exact candidate, then align release/tag and documentation. npm publication remains separate.
+
+Maintenance implementation landed in #315/#316/#318. #304 (werift 0.25.x) is deferred to compatibility decision gate #317 (version uncommitted); Node >=20 stays supported.
 
 ## v0.7.0 — Consumer Lifecycle & Recovery
 
