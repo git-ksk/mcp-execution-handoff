@@ -18,7 +18,7 @@ npm packageは引き続き `private: true` です。npmへの公開はroadmap上
 
 開発再開時点のsource releaseはv0.6.0（2026-09-27公開）。未解決の機能・研究Issueは6件、依存関係更新PRは11件（棚卸し時点）。#295にはローカルの実装・テスト差分が存在するが、未コミット・未受入であり、完了扱いしない。
 
-v0.6.1（保守）の次期計画はv0.7.0（consumer lifecycle/recovery）、v0.8.0（条件付きhost parity）。#211/#125は独立したauthority researchのままとする。下記の完了条件を満たすまでリリース・対応OSの追加を宣言しない。
+v0.6.1（保守）は公開済み。公開済みdistの独立レビューでHosted Workerの権限・並行処理の不具合4件が再現されたため、v0.6.2（authority/concurrency hardening）をv0.7.0（consumer lifecycle/recovery）より先に実施する。v0.8.0は条件付きhost parity。#211/#125は独立したauthority researchのままとする。下記の完了条件を満たすまでリリース・対応OSの追加を宣言しない。
 
 ### 既存の受入実績 — 2026-09-06
 
@@ -83,7 +83,7 @@ v0.1.0以降の検証では、実consumer evidenceに基づくconsumer-facing Ha
 | #295 | v0.7.0 — Consumer Lifecycle & Recovery | **OPEN / ローカル実装途中・未受入。** Human mutation leaseの取得をconsumer FSMへ権威あるイベントとして通知する。 |
 | #125 | Authority Research — Desktop Escalation | #211または別physical workflowでbounded Window/successor authority不足が証明された場合だけbroader explicit Human-only Desktop Handoffを設計。Windowからのsilent fallbackは禁止。 |
 | #19 | v0.5.0 provider-neutral connectivity | **完了。** Handoff-owned provider-neutral connectivity contractを確立し、source release公開済み。 |
-| #12 | v0.6.0 hosted topology | **完了 / v0.6.0 contract。** coreはauthenticated outbound worker registration、principal / worker-generation fencing、intervention routing、operator/viewerとworkerの独立lifetime、latest-only frame、fail-closed revocation、lifecycle termination fencing、reissue-only restart recovery、no-replay Human input、worker-origin frame provenanceまで実装済み。deterministic real-WebSocket、hosted/local macOS worker、remote/stateful Linux Chromium deployment acceptanceがexact revisionでgreenで、最後の2 deployment gateは当時のmain 5ea155d 上で揃えて再実行済み。詳細は [hosted worker topology](docs/hosted-worker-topology.ja.md)。 |
+| #12 | v0.6.0 hosted topology | **完了 / v0.6.0 contract。** coreはauthenticated outbound worker registration、principal / worker-generation fencing、intervention routing、operator/viewerとworkerの独立lifetime、latest-only frame、fail-closed revocation、lifecycle termination fencing、reissue-only restart recovery、no-replay Human input、worker-origin frame provenanceまで実装済み。deterministic real-WebSocket、hosted/local macOS worker、remote/stateful Linux Chromium deployment acceptanceがexact revisionでgreenで、最後の2 deployment gateは当時のmain 5ea155d 上で揃えて再実行済み。詳細は [hosted worker topology](docs/hosted-worker-topology.ja.md)。公開後の独立レビューで判明した権限・並行処理の不具合はv0.6.2 (#321–#327)で対応する。 |
 
 ## Product Readiness — 独立したcross-cutting track
 
@@ -231,7 +231,7 @@ v0.4.0へcarryしたrelease-significant maintenanceはすべて完了しまし�
 - deterministic testと必要なphysical acceptanceをclaim対象exact revisionへ紐づける;
 - source release/taggingとnpm publicationは別decisionのまま維持する。
 
-2026-12-12時点でv0.6.0までのrelease lineは完了済みです。未解決の既存Issueは6件（v0.7.0: #295/#254、条件付きv0.8.0: #227/#228、独立研究: #211/#125）。新規Issueは作成時にroadmap分類します。
+2026-12-12時点でv0.6.1までのsource releaseは公開済み。次のrelease gateはv0.6.2 (#321–#327)、その後v0.7.0 (#295/#254)、条件付きv0.8.0 (#227/#228)。独立研究 #211/#125、Node互換性判断 #317、保守性改善 #328 はversion未確定。新規Issueは作成時にroadmap分類します。
 
 ## v0.4.2 — Maintenance
 
@@ -377,9 +377,34 @@ real WebSocketを使うdeterministic loopback acceptanceでは共通outbound-wor
 - 既存APIとauthority invariantを維持する。互換性を壊す変更は別releaseへ切り出す。
 - exact candidateでfull `npm run check`、committed dist/consumer artifact gate、影響範囲のconsumer regressionをgreenにし、release/tag・文書を整合させる。npm publicationは別gate。
 
-保守実装は#315/#316/#318で取り込み済み。#304（werift 0.25.x）は互換性判断gate #317（version未確定）へ延期し、Node >=20対応を維持します。
+保守実装は#315/#316/#318で取り込み済み、v0.6.1は2026-12-12公開済み (#319/#320)。#304（werift 0.25.x）は互換性判断gate #317（version未確定）へ延期し、Node >=20対応を維持します。
+
+## v0.6.2 — Authority & Hosted Concurrency Hardening
+
+**優先度: v0.7.0の前提条件。** milestone #20。v0.6.1の公開済みdist（f3377d6）を使った独立したsynthetic API試験で#321–#324を再現。実環境の事故発生を確認したものではない。#325/#326は追加調査であり、確定不具合と区別する。設計の全面変更や新機能追加は行わず、既存のauthority invariantを修復する。
+
+| Issue | 優先度 | 完了条件 |
+| --- | --- | --- |
+| #321 | P1 | terminal revoke済みleaseの復活をregistry/worker両側で拒否。正当な新generationのreconnectと区別する。 |
+| #322 | P1 | terminal intentから新規admissionをfenceし、Done/Cancel/expiryとbind/reconnectの競合でもAgent/Human mutationの排他を保証する。 |
+| #323 | P2 | backpressure解消時も古いframeが新しいframeの後に配信されない。 |
+| #324 | P2 | authenticated channelの所有者を一意にし、重複openやstale disconnectで現所有者を無効化しない。 |
+| #325 | P1調査 | remote mutation停止・drain・ACKの保証を障害注入で証明し、不足する場合は修正。 |
+| #326 | P2調査 | registry履歴・retention・churnの上限を検証し、安全なbounded stateを保証する。 |
+| #327 | P1試験gate | 再現回帰、deterministic model/property-style試験、非同期順序の組合せ、既存transport/consumer回帰。 |
+
+Release exit gate:
+
+- #321–#324の再現試験を修正前に失敗・修正後に成功させる。#325/#326は調査根拠と必要な修正を記録する。全7件のgateを満たすまでreleaseしない。
+- 状態遷移の不変条件（mutation authorityの排他、失効済みleaseの復活禁止、stale input replay禁止、latest-only frame、bounded state）を検証する。bind/revoke/reconnect/disconnect/Done/Cancel/expiry、ACK遅延・失敗、in-flight mutationのinterleavingをdeterministicに試験し、失敗時はseed/traceを記録する。
+- adjacent Browser/Window/Terminalおよびcheckpoint failure境界も点検する。既存CI・test runnerを利用し、不要なworkflow/依存関係追加を避ける。
+- exact candidateでfull check、committed dist gate、real WebSocket hosted loopback、影響するconsumer回帰をgreenにする。変更した実機動作は必要なphysical acceptanceを別途実施・記録する。既存の受入証跡を新revisionへ自動継承しない。
+- Node >=20、consumer-owned semantic verification/recovery、private source-only deliveryを維持する。権限拡大なし。#295の既存差分は保護して修正済みbaselineへ追従し、v0.6.2完了後に再受入する。
+- #328のbroker/runtime責務整理は非blocking・version未確定とし、大規模refactorを修正releaseに混ぜない。
 
 ## v0.7.0 — Consumer Lifecycle & Recovery
+
+v0.6.2 (#321–#327)の完了を前提とする。
 
 - #295: 実際のHuman mutation lease取得後にのみ、intervention/epoch/generationにbindされたprovider-neutral eventを通知する。重複・stale・拒否・reconnect・transport fallback・callback failureのconformanceとconsumer FSM統合を検証する。既存ローカル差分はreview対象であり完了根拠ではない。
 - #254: consumer-owned target/session reconstruction-required hookを実consumerで検証する。stale authority復元、action/Human input replay、browser/profile/process/deployment ownership移管は禁止。reissue_and_revalidateを維持する。
@@ -389,7 +414,7 @@ real WebSocketを使うdeterministic loopback acceptanceでは共通outbound-wor
 
 - #227: bounded Windows Browser parity。Windows host + mobile physical acceptanceを必須とする。
 - #228: Linux-native same-process successor-window lineage。unique ownership/focus/modal evidence、predecessor fencing、ambiguity fail-closed、physical acceptanceを必須とする。
-- 具体的consumer needと実機環境を確認できなければ対象を延期・再分類する。既存の対応OSや権限を暗黙に拡大しない。v0.6.1/v0.7.0をblockしない。
+- 具体的consumer needと実機環境を確認できなければ対象を延期・再分類する。既存の対応OSや権限を暗黙に拡大しない。v0.6.2/v0.7.0をblockしない。
 
 ## Authority Research — version未確定
 
