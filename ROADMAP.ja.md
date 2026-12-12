@@ -14,7 +14,13 @@ v0.5.0 connectivity milestoneはcompleteで、pre-hosted exact boundary（implem
 
 npm packageは引き続き `private: true` です。npmへの公開はroadmap上の必須条件ではなく、後述のpublication gateで独立して判断します。
 
-### 現在の作業状態 — 2026-09-06
+### 開発再開時点 — 2026-12-12
+
+現行source releaseはv0.6.0（2026-09-27公開）。未解決の機能・研究Issueは6件、依存関係更新PRは11件（棚卸し時点）。#295にはローカルの実装・テスト差分が存在するが、未コミット・未受入であり、完了扱いしない。
+
+次期計画はv0.6.1（保守）、v0.7.0（consumer lifecycle/recovery）、v0.8.0（条件付きhost parity）。#211/#125は独立したauthority researchのままとする。下記の完了条件を満たすまでリリース・対応OSの追加を宣言しない。
+
+### 既存の受入実績 — 2026-09-06
 
 v0.1.0以降の検証では、実consumer evidenceに基づくconsumer-facing Handoff componentが3本まで揃いました。semantic-domain / Target Surface admission contractは #46でdocument済みで、v0.2 terminology convergenceでは `TargetSurfaceKind` enumをfreezeせずHuman Interaction Policyへcanonical aliasを追加します。
 
@@ -71,12 +77,13 @@ v0.1.0以降の検証では、実consumer evidenceに基づくconsumer-facing Ha
 | #255 | v0.4.5 P1 Human-surface authority | **完了 / v0.4.5。** external `begin()`をsingle-flight/serialize化し、starting/cleanup中もauthority-busyを維持。`assertInactive()`はprovider cleanup確認後だけ成功し、locator expiryだけをrevoke根拠にしない。 |
 | #256 | v0.4.5 P1 WSS terminal fencing | **完了 / v0.4.5。** disconnect/revoke terminal intent時点でinput admissionを同期的に閉じ、既dispatch workだけdrainを許可。queued/未dispatch Human inputは以後target mutationできない。 |
 | #257 | v0.4.5 P2 WSS inbound queue | **完了 / v0.4.5。** retained inbound workをqueued message件数/aggregate bytesでbounded化し、overflowをfail closedにしてqueued stale Human inputを遅延実行/replayしない。 |
-| #227 | Host Parity Backlog — Windows Browser | **OPEN / version未確定。** bounded Windows Browser Handoff parityの将来work。support claim前に専用Windows + mobile physical acceptanceを必須とする。 |
-| #228 | Host Parity Backlog — Linux successor lineage | **OPEN / version未確定。** Linux-native successor-window lineage parityの将来work。現行Linux exact-window supportはblockしない。 |
-| #254 | Recovery Integration Backlog — version未確定 | **OPEN / non-blockingとして分類。** stale authority/action replayなしで、consumer-owned target/session reconstruction-required hookをprovider-neutralに追加する。process/profile/deploy ownershipはconsumer側のまま。 |
+| #227 | v0.8.0 — Host Parity | **OPEN / 条件付き。** bounded Windows Browser Handoff parityの将来work。support claim前に専用Windows + mobile physical acceptanceを必須とする。 |
+| #228 | v0.8.0 — Host Parity | **OPEN / 条件付き。** Linux-native successor-window lineage parityの将来work。現行Linux exact-window supportはblockしない。 |
+| #254 | v0.7.0 — Consumer Lifecycle & Recovery | **OPEN。** stale authority/action replayなしで、consumer-owned target/session reconstruction-required hookをprovider-neutralに追加する。process/profile/deploy ownershipはconsumer側のまま。 |
+| #295 | v0.7.0 — Consumer Lifecycle & Recovery | **OPEN / ローカル実装途中・未受入。** Human mutation leaseの取得をconsumer FSMへ権威あるイベントとして通知する。 |
 | #125 | Authority Research — Desktop Escalation | #211または別physical workflowでbounded Window/successor authority不足が証明された場合だけbroader explicit Human-only Desktop Handoffを設計。Windowからのsilent fallbackは禁止。 |
-| #19 | v0.5.0 provider-neutral connectivity | 既存Cloudflare/coturn seamを土台に、Handoff-owned provider-neutral relay/connectivity設定を仕上げる。 |
-| #12 | v0.6.0 hosted topology | **完了 / v0.6.0 contract。** coreはauthenticated outbound worker registration、principal / worker-generation fencing、intervention routing、operator/viewerとworkerの独立lifetime、latest-only frame、fail-closed revocation、lifecycle termination fencing、reissue-only restart recovery、no-replay Human input、worker-origin frame provenanceまで実装済み。deterministic real-WebSocket、hosted/local macOS worker、remote/stateful Linux Chromium deployment acceptanceがexact revisionでgreenで、最後の2 deployment gateはcurrent main 5ea155d 上で揃えて再実行済み。詳細は [hosted worker topology](docs/hosted-worker-topology.ja.md)。 |
+| #19 | v0.5.0 provider-neutral connectivity | **完了。** Handoff-owned provider-neutral connectivity contractを確立し、source release公開済み。 |
+| #12 | v0.6.0 hosted topology | **完了 / v0.6.0 contract。** coreはauthenticated outbound worker registration、principal / worker-generation fencing、intervention routing、operator/viewerとworkerの独立lifetime、latest-only frame、fail-closed revocation、lifecycle termination fencing、reissue-only restart recovery、no-replay Human input、worker-origin frame provenanceまで実装済み。deterministic real-WebSocket、hosted/local macOS worker、remote/stateful Linux Chromium deployment acceptanceがexact revisionでgreenで、最後の2 deployment gateは当時のmain 5ea155d 上で揃えて再実行済み。詳細は [hosted worker topology](docs/hosted-worker-topology.ja.md)。 |
 
 ## Product Readiness — 独立したcross-cutting track
 
@@ -91,7 +98,7 @@ Linux deploymentはpin済みOS/runtime dependency baselineと対応するexact-w
 binaryを配布する場合はsigning/notarizationまたはdistro/ABI/provenance/rollbackをproduct-ready claim前のgateにします。
 
 upgrade/rollbackでstale locator/capability/generation/media/input authorityを復元しません。durable recoveryは
-`reissue_and_revalidate` のままで、semantic verification/replay policyはconsumer-ownedです。#237は完了し、immutable consumer refresh/stagingをdeterministicに標準化しました。deploy、readiness、traffic switch、credential、consumer semanticsはHandoffへ移していません。直近のplanned release workはv0.4.5 authority/queue gate (#255/#256/#257)で、その完了後に#19のprovider-neutral connectivity boundaryへ進みます。Human-visible lifecycle品質も
+`reissue_and_revalidate` のままで、semantic verification/replay policyはconsumer-ownedです。#237は完了し、immutable consumer refresh/stagingをdeterministicに標準化しました。deploy、readiness、traffic switch、credential、consumer semanticsはHandoffへ移していません。v0.4.5 authority/queue gate (#255/#256/#257)、#19、#12は完了済みです。次はv0.6.1の保守とv0.7.0のconsumer lifecycle/recoveryです。Human-visible lifecycle品質も
 このtrackに含め、#150は完了済みです。physical OK / Cancel evidenceでexact target消失時にstale LocalAuthentication presentationを消去し、semantic successはconsumer-ownedのまま維持することを確認しました。
 
 詳細は [Product Readiness / consumer compatibility](docs/product-readiness.ja.md) を参照してください。
@@ -224,7 +231,7 @@ v0.4.0へcarryしたrelease-significant maintenanceはすべて完了しまし�
 - deterministic testと必要なphysical acceptanceをclaim対象exact revisionへ紐づける;
 - source release/taggingとnpm publicationは別decisionのまま維持する。
 
-2026-09-06時点で `v0.3.x — Maintenance & Durability`、`v0.4.2 — Maintenance`、`v0.4.3 — Public WSS Reliability`、`v0.4.4 — Immediate Hardening`、`v0.4.5 — Authority & Queue Hardening` のrelease lineは完了済みです。OPENは7件で、`v0.5.0 — Provider-Neutral Connectivity` (#19)、`v0.6.0 — Hosted Worker Topology` (#12)、authority research 2件 (#211/#125)、version未確定host parity 2件 (#227/#228)、version未確定Recovery Integration 1件 (#254) に明示分類しています。今後もIssue作成時にroadmap分類し、未所属のまま実装を進めない運用とします。
+2026-12-12時点でv0.6.0までのrelease lineは完了済みです。未解決の既存Issueは6件（v0.7.0: #295/#254、条件付きv0.8.0: #227/#228、独立研究: #211/#125）。新規Issueは作成時にroadmap分類します。
 
 ## v0.4.2 — Maintenance
 
@@ -305,20 +312,12 @@ release結果:
 - exact candidate revisionでfull `npm run check`、影響するcommitted `dist` / consumer artifact gate、relevant conformanceがgreen;
 - npm publicationは別gateで明示承認されない限りsource-onlyを維持する。
 
-## Host Parity Backlog — version未確定
-
-#227 / #228はroadmap上で分類済みworkとして維持しますが、具体的consumer needと必要なphysical acceptanceが揃ってreleaseへ載せる根拠ができるまでversion未確定とします。`v0.4.5` / `v0.5.0` / `v0.6.0` はblockしません。
-
-## Recovery Integration Backlog — version未確定
-
-#254はnon-blockingなrecovery integration follow-upとして分類します。v0.6.0 hosted worker recoveryで必要になる可能性はありますが、具体的なconsumer/topology requirementが出るまではv0.6.0へ強制的に含めません。Handoffがconsumer-owned target/session reconstruction requiredを通知することは許容しますが、stale authority復活、action argument/Human input replay、browser/profile/process/deployment lifecycleのHandoff所有化は禁止します。
-
 ## v0.5.0 — Provider-Neutral Connectivity
 
 Canonical connectivity contract: [`docs/provider-neutral-connectivity.ja.md`](docs/provider-neutral-connectivity.ja.md)
 
 
-`v0.5.0` はboundedな `v0.4.5` authority/queue hardening gateの次に予定するfeature source release lineです。milestone `v0.5.0 — Provider-Neutral Connectivity` は意図的にscopeを絞り、#19が所有します。
+`v0.5.0` はboundedな `v0.4.5` authority/queue hardening gateに続く完了済みfeature source release lineです。milestone `v0.5.0 — Provider-Neutral Connectivity` は意図的にscopeを絞り、#19が所有します。
 
 目的は、WebRTC discovery / relay connectivityを **Handoff-ownedかつprovider-neutralなdeployment boundary** として確立することです。consumer-facing Browser / Window lifecycleは変えず、Human-control authorityも広げません。
 
@@ -345,7 +344,7 @@ scope:
 
 ## v0.6.0 — Hosted Worker Topology
 
-`v0.6.0` はv0.5.0 connectivity boundaryの後に進めるhosted architecture lineです。milestone `v0.6.0 — Hosted Worker Topology` は#12が所有し、#19で確立したprovider-neutral connectivity contractを再定義せず利用します。
+`v0.6.0` はv0.5.0 connectivity boundaryに続く完了済みhosted architecture source release lineです。milestone `v0.6.0 — Hosted Worker Topology` は#12が所有し、#19で確立したprovider-neutral connectivity contractを再定義せず利用します。
 
 目的は、hosted Handoff/MCP control planeとstateful browser/desktop execution workerを分離しつつ、同じintervention / authority / reconnect / revoke / semantic-verification contractを維持することです。
 
@@ -369,6 +368,26 @@ real WebSocketを使うdeterministic loopback acceptanceでは共通outbound-wor
 - Done/Cancel/expiryでrelayとlocal execution capabilityをAgent resume前にrevokeする;
 - Human completion後もfresh Agent readiness/revalidationを必須にする;
 - v0.6.0でimplicit Desktop authorityを追加せず、#125を前提条件にしない。
+
+## v0.6.1 — Maintenance & Dependency Hardening
+
+依存関係更新PR #273/#296/#301/#302/#303/#304/#305/#310/#311/#312/#313 をレビューし、必要に応じてrebase・統合・置換する。件数は棚卸し時点の記録で、古いPRを無条件にmergeしない。
+
+- MCP SDK、werift、ws、Zodの互換性・security影響を確認し、lockfile、CI、CodeQL、dependency reviewも整合させる。
+- 既存APIとauthority invariantを維持する。互換性を壊す変更は別releaseへ切り出す。
+- exact candidateでfull `npm run check`、committed dist/consumer artifact gate、影響範囲のconsumer regressionをgreenにし、release/tag・文書を整合させる。npm publicationは別gate。
+
+## v0.7.0 — Consumer Lifecycle & Recovery
+
+- #295: 実際のHuman mutation lease取得後にのみ、intervention/epoch/generationにbindされたprovider-neutral eventを通知する。重複・stale・拒否・reconnect・transport fallback・callback failureのconformanceとconsumer FSM統合を検証する。既存ローカル差分はreview対象であり完了根拠ではない。
+- #254: consumer-owned target/session reconstruction-required hookを実consumerで検証する。stale authority復元、action/Human input replay、browser/profile/process/deployment ownership移管は禁止。reissue_and_revalidateを維持する。
+- 両Issueのacceptance、既存Browser/Window/Terminal契約の回帰、exact revisionのconsumer統合、dist gateをgreenにする。semantic success/approvalはconsumer-ownedのまま。
+
+## v0.8.0 — Host Parity (conditional)
+
+- #227: bounded Windows Browser parity。Windows host + mobile physical acceptanceを必須とする。
+- #228: Linux-native same-process successor-window lineage。unique ownership/focus/modal evidence、predecessor fencing、ambiguity fail-closed、physical acceptanceを必須とする。
+- 具体的consumer needと実機環境を確認できなければ対象を延期・再分類する。既存の対応OSや権限を暗黙に拡大しない。v0.6.1/v0.7.0をblockしない。
 
 ## Authority Research — version未確定
 

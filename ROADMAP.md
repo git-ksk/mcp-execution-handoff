@@ -12,7 +12,13 @@ The v0.5.0 connectivity milestone is complete and now has a historical source re
 
 The npm package remains `private: true`. npm publication is not required for the roadmap and is governed by a separate publication gate below.
 
-### Current working state — 2026-09-06
+### Development restart baseline — 2026-12-12
+
+The current source release is v0.6.0 (published 2026-09-27). Six feature/research issues and 11 dependency-update PRs are open at inventory time. #295 has existing local implementation/test changes but is uncommitted and unaccepted; it is not complete.
+
+The next planned lines are v0.6.1 (maintenance), v0.7.0 (consumer lifecycle/recovery), and conditional v0.8.0 (host parity). #211/#125 remain independent authority research. Release and new host-support claims require the exit criteria below.
+
+### Established acceptance baseline — 2026-09-06
 
 The post-v0.1.0 validation now has three first-class consumer-facing Handoff components backed by real consumer evidence. #46 documents the semantic-domain/Target Surface admission contract, and the v0.2 terminology convergence adds canonical Human Interaction Policy aliases without freezing a `TargetSurfaceKind` enum:
 
@@ -69,12 +75,13 @@ The release gate #119 closed after the v0.2.0 tag and GitHub Release were verifi
 | #255 | v0.4.5 P1 Human-surface authority | **Complete / v0.4.5.** External `begin()` is single-flight/serialized, starting/cleanup remain authority-busy, and `assertInactive()` requires confirmed provider cleanup; locator expiry alone is never revoke proof. |
 | #256 | v0.4.5 P1 WSS terminal fencing | **Complete / v0.4.5.** Disconnect/revoke terminal intent closes input admission synchronously; already-dispatched work may drain, while queued/not-yet-dispatched Human input cannot mutate afterwards. |
 | #257 | v0.4.5 P2 WSS inbound queue | **Complete / v0.4.5.** Retained inbound work is bounded by queued message count/aggregate bytes, overflow fails closed, and queued stale Human input is fenced rather than delayed/replayed. |
-| #227 | Host Parity Backlog — Windows Browser | **Open / version uncommitted.** Future bounded Windows Browser Handoff parity; requires dedicated Windows + mobile physical acceptance before support claim. |
-| #228 | Host Parity Backlog — Linux successor lineage | **Open / version uncommitted.** Future Linux-native successor-window lineage parity; does not block current Linux exact-window support. |
-| #254 | Recovery Integration Backlog — version uncommitted | **Open / classified non-blocking.** Add a provider-neutral consumer-owned target/session reconstruction-required hook without restoring stale authority, replaying actions, or moving process/profile/deployment ownership into Handoff. |
+| #227 | v0.8.0 — Host Parity | **Open / conditional.** Future bounded Windows Browser Handoff parity; requires dedicated Windows + mobile physical acceptance before support claim. |
+| #228 | v0.8.0 — Host Parity | **Open / conditional.** Future Linux-native successor-window lineage parity; does not block current Linux exact-window support. |
+| #254 | v0.7.0 — Consumer Lifecycle & Recovery | **Open.** Add a provider-neutral consumer-owned target/session reconstruction-required hook without restoring stale authority, replaying actions, or moving process/profile/deployment ownership into Handoff. |
+| #295 | v0.7.0 — Consumer Lifecycle & Recovery | **Open / local implementation in progress, unaccepted.** Expose an authoritative Human mutation-lease acquisition event for consumer FSM composition. |
 | #125 | Authority Research — Desktop Escalation | Design broader explicit Human-only Desktop Handoff only if #211 or another physical workflow proves bounded Window/successor authority insufficient; no silent Window-to-Desktop fallback. |
-| #19 | v0.5.0 provider-neutral connectivity | Finish provider-neutral Handoff-owned relay/connectivity configuration around the existing Cloudflare/coturn seams. |
-| #12 | v0.6.0 hosted topology | **Complete / v0.6.0 contract.** Core covers authenticated outbound worker registration, principal/worker-generation fencing, intervention routing, independent operator/viewer vs worker lifetimes, latest-only frames, fail-closed revocation, lifecycle termination fencing, reissue-only restart recovery, no-replay Human input, and worker-origin frame provenance. Deterministic real-WebSocket, hosted/local-macOS-worker, and remote/stateful-Linux-Chromium deployment acceptances are green on exact revisions; the final two deployment gates were rerun together on current main 5ea155d. See [hosted worker topology](docs/hosted-worker-topology.md). |
+| #19 | v0.5.0 provider-neutral connectivity | **Complete.** Handoff-owned provider-neutral connectivity contract established and source release published. |
+| #12 | v0.6.0 hosted topology | **Complete / v0.6.0 contract.** Core covers authenticated outbound worker registration, principal/worker-generation fencing, intervention routing, independent operator/viewer vs worker lifetimes, latest-only frames, fail-closed revocation, lifecycle termination fencing, reissue-only restart recovery, no-replay Human input, and worker-origin frame provenance. Deterministic real-WebSocket, hosted/local-macOS-worker, and remote/stateful-Linux-Chromium deployment acceptances are green on exact revisions; the final two deployment gates were rerun together on then-current main 5ea155d. See [hosted worker topology](docs/hosted-worker-topology.md). |
 
 ## Product Readiness — independent cross-cutting track
 
@@ -92,7 +99,7 @@ explicit signing/notarization or distro/ABI/provenance/rollback gates before pro
 
 Upgrade/rollback never restores stale locator/capability/generation/media/input authority. Durable
 recovery remains `reissue_and_revalidate`, and consumer semantic verification/replay policy remains
-consumer-owned. #237 is complete: deterministic immutable consumer refresh/staging now standardizes source-pinned upgrades without moving deployment, readiness, traffic switching, credentials, or consumer semantics into Handoff. The bounded v0.4.5 authority/queue gate (#255/#256/#257) is complete; provider-neutral connectivity in #19 is the next planned feature release work. Human-visible lifecycle quality is also part of this track: #150 is complete, with physical OK/Cancel evidence that stale LocalAuthentication presentation is cleared as soon as the exact target disappears while semantic success remains consumer-owned.
+consumer-owned. #237 is complete: deterministic immutable consumer refresh/staging now standardizes source-pinned upgrades without moving deployment, readiness, traffic switching, credentials, or consumer semantics into Handoff. The bounded v0.4.5 authority/queue gate (#255/#256/#257), #19, and #12 are complete; v0.6.1 maintenance and v0.7.0 consumer lifecycle/recovery are next. Human-visible lifecycle quality is also part of this track: #150 is complete, with physical OK/Cancel evidence that stale LocalAuthentication presentation is cleared as soon as the exact target disappears while semantic success remains consumer-owned.
 
 See [Product readiness and consumer compatibility](docs/product-readiness.md).
 
@@ -224,7 +231,7 @@ Exit discipline for this line:
 - deterministic and relevant physical acceptance stays attached to the exact revision being claimed;
 - source release/tagging and npm publication remain separate decisions.
 
-As of 2026-09-06, the `v0.3.x — Maintenance & Durability`, `v0.4.2 — Maintenance`, `v0.4.3 — Public WSS Reliability`, `v0.4.4 — Immediate Hardening`, and `v0.4.5 — Authority & Queue Hardening` release lines are complete. Seven Issues remain open and explicitly classified: `v0.5.0 — Provider-Neutral Connectivity` (#19), `v0.6.0 — Hosted Worker Topology` (#12), two authority-research issues (#211/#125), two version-uncommitted host-parity issues (#227/#228), and one version-uncommitted Recovery Integration follow-up (#254). New work must be classified when created rather than left outside roadmap accounting.
+As of 2026-12-12, release lines through v0.6.0 are complete. Six existing issues remain open: v0.7.0 (#295/#254), conditional v0.8.0 (#227/#228), and independent authority research (#211/#125). New work must be classified when created.
 
 ## v0.4.2 — Maintenance
 
@@ -305,14 +312,6 @@ Exit criteria:
 - full `npm run check`, committed `dist`/consumer-artifact gates where affected, and relevant conformance tests are green on the exact candidate revision;
 - release remains source-only unless the separate npm-publication gate is independently approved.
 
-## Host Parity Backlog — version uncommitted
-
-#227 and #228 are classified roadmap work but remain version-uncommitted until concrete consumer need and the required physical acceptance justify scheduling them. They do not block `v0.4.5`, `v0.5.0`, or `v0.6.0`.
-
-## Recovery Integration Backlog — version uncommitted
-
-#254 is classified as a non-blocking recovery-integration follow-up. It may become relevant to hosted worker recovery in v0.6.0, but it is not forced into that release until a concrete consumer/topology requirement exists. The invariant is fixed now: Handoff may signal that consumer-owned target/session reconstruction is required, but it cannot restore stale authority, replay action arguments/Human input, or take ownership of browser/profile/process/deployment lifecycle.
-
 ## v0.5.0 — Provider-Neutral Connectivity
 
 Canonical connectivity contract: [`docs/provider-neutral-connectivity.md`](docs/provider-neutral-connectivity.md)
@@ -369,6 +368,26 @@ Exit criteria:
 - Done/Cancel/expiry revokes relay and local execution capability before Agent resume;
 - fresh Agent readiness/revalidation remains mandatory after Human completion;
 - v0.6.0 introduces no implicit Desktop authority and does not make #125 a prerequisite.
+
+## v0.6.1 — Maintenance & Dependency Hardening
+
+Review dependency-update PRs #273/#296/#301/#302/#303/#304/#305/#310/#311/#312/#313, rebasing, consolidating, or superseding as appropriate. This is the inventory snapshot, not a requirement to merge stale PRs blindly.
+
+- Review compatibility and security impact of MCP SDK, werift, ws and Zod; keep lockfile, CI, CodeQL and dependency review aligned.
+- Preserve existing API and authority invariants; defer incompatible changes to a separate release.
+- Require full `npm run check`, committed dist/consumer artifact gate and affected consumer regressions on the exact candidate, then align release/tag and documentation. npm publication remains separate.
+
+## v0.7.0 — Consumer Lifecycle & Recovery
+
+- #295: emit a provider-neutral event bound to intervention/epoch/generation only after authoritative Human mutation-lease acquisition. Verify duplicate, stale, rejection, reconnect, transport fallback and callback-failure conformance and consumer FSM integration. Existing local changes require review and are not completion evidence.
+- #254: validate a consumer-owned target/session reconstruction-required hook with a real consumer. No stale authority restoration, action/Human input replay or transfer of browser/profile/process/deployment ownership. Preserve reissue_and_revalidate.
+- Require both issue acceptance gates, existing Browser/Window/Terminal contract regressions, exact-revision consumer integration and dist gate. Semantic success/approval remains consumer-owned.
+
+## v0.8.0 — Host Parity (conditional)
+
+- #227: bounded Windows Browser parity; dedicated Windows host + mobile physical acceptance required.
+- #228: Linux-native same-process successor-window lineage; unique ownership/focus/modal evidence, predecessor fencing, ambiguity fail-closed and physical acceptance required.
+- Defer/reclassify scope if concrete consumer need or physical test environment is unavailable. No implicit host-support or authority widening. Does not block v0.6.1/v0.7.0.
 
 ## Authority Research — version uncommitted
 
