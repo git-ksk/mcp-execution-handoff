@@ -4,9 +4,9 @@
 
 This roadmap describes product and contract direction, not a release schedule. Version numbers are milestones with exit criteria; the project may insert additional pre-1.0 versions when needed. There is no requirement that `0.9` be followed by `1.0`.
 
-## Current baseline: v0.6.1
+## Current baseline: v0.6.2
 
-v0.6.1 is the compatible security/dependency maintenance source-release baseline on v0.6.0. It preserves the established Browser / bounded Window / bounded Terminal authority model while completing the Handoff-owned provider-neutral connectivity boundary (#19) and hosted control-plane / execution-worker topology (#12). Hosted worker registration/routing is principal-, epoch-, viewer-generation-, and worker-generation-fenced; Human input and frames remain ephemeral; recovery stays reissue/revalidate-only; and local macOS plus remote/stateful Linux Chromium reference deployments are physically accepted.
+v0.6.2 hardens hosted authority and concurrency on the v0.6.1 security/dependency maintenance baseline. It preserves the established Browser / bounded Window / bounded Terminal authority model while completing the Handoff-owned provider-neutral connectivity boundary (#19) and hosted control-plane / execution-worker topology (#12). Hosted worker registration/routing is principal-, epoch-, viewer-generation-, and worker-generation-fenced; Human input and frames remain ephemeral; recovery stays reissue/revalidate-only; and local macOS plus remote/stateful Linux Chromium reference deployments are physically accepted.
 
 The v0.5.0 connectivity milestone is complete and now has a historical source release cut from the exact pre-hosted boundary (implementation 364a396, release bookkeeping 0130df5). It was published after v0.6.0 to repair the missed release step without moving or rewriting the existing v0.6.0 tag.
 
@@ -231,7 +231,7 @@ Exit discipline for this line:
 - deterministic and relevant physical acceptance stays attached to the exact revision being claimed;
 - source release/tagging and npm publication remain separate decisions.
 
-As of 2026-12-12, source releases through v0.6.1 are published. Next release gate: v0.6.2 (#321–#327), then v0.7.0 (#295/#254) and conditional v0.8.0 (#227/#228). Independent authority research #211/#125, Node compatibility decision #317, and maintainability follow-up #328 remain version-uncommitted. New work must be classified when created.
+As of 2026-12-12, source releases through v0.6.2 are published. Next release gate: v0.7.0 (#295/#254) and conditional v0.8.0 (#227/#228). Independent authority research #211/#125, Node compatibility decision #317, and maintainability follow-up #328 remain version-uncommitted. New work must be classified when created.
 
 ## v0.4.2 — Maintenance
 
@@ -380,6 +380,8 @@ Review dependency-update PRs #273/#296/#301/#302/#303/#304/#305/#310/#311/#312/#
 Maintenance implementation landed in #315/#316/#318 and v0.6.1 was published on 2026-12-12 (#319/#320). #304 (werift 0.25.x) is deferred to compatibility decision gate #317 (version uncommitted); Node >=20 stays supported.
 
 ## v0.6.2 — Authority & Hosted Concurrency Hardening
+
+Implementation and acceptance completed in #330 on exact candidate 76a94ddb7cd3cafe30ffb0670ab6f03b05ad3ff5 (merged tree 458596d). Both managed deployment gates and consumer integration passed; source-release bookkeeping follows with no runtime changes.
 
 **Priority: prerequisite to v0.7.0.** Milestone #20. Independent synthetic API probes against released v0.6.1 dist (f3377d6) reproduced #321–#324; no production incident is established. #325/#326 are investigation gates, not confirmed defects. Preserve the architecture and fix existing authority invariants rather than expanding features or rewriting the system.
 

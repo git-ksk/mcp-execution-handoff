@@ -7,7 +7,7 @@ This project currently has two deliberately separate delivery decisions:
 1. **GitHub source release** — versioned tag + GitHub Release from a reviewed `main` commit.
 2. **npm publication** — a separate future gate. The package remains `private: true`; a source release does not imply `npm publish`.
 
-**v0.6.1** is the current GitHub/source-release baseline, a compatible dependency/security maintenance release on v0.6.0. It incorporates the completed provider-neutral connectivity contract from milestone v0.5.0 — Provider-Neutral Connectivity (#19) and the completed hosted topology contract from milestone v0.6.0 — Hosted Worker Topology (#12). A historical v0.5.0 source release was later backfilled from the exact pre-hosted boundary rather than from the v0.6.0 tree: implementation boundary 364a3961bfeab662146f7dd1b78662090548d490, release-bookkeeping commit 0130df5c1ca563c7cfe833987766d3ab1258ae48. The existing v0.6.0 tag remains immutable. v0.6.0 preserves private: true; npm publication remains separate.
+**v0.6.2** is the current GitHub/source-release baseline, hardening hosted authority and concurrency on v0.6.1. It incorporates the completed provider-neutral connectivity contract from milestone v0.5.0 — Provider-Neutral Connectivity (#19) and the completed hosted topology contract from milestone v0.6.0 — Hosted Worker Topology (#12). A historical v0.5.0 source release was later backfilled from the exact pre-hosted boundary rather than from the v0.6.0 tree: implementation boundary 364a3961bfeab662146f7dd1b78662090548d490, release-bookkeeping commit 0130df5c1ca563c7cfe833987766d3ab1258ae48. The existing v0.6.0 tag remains immutable. v0.6.0 preserves private: true; npm publication remains separate.
 
 ## Versioning policy
 

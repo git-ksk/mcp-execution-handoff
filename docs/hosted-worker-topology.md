@@ -194,3 +194,7 @@ The physical deployment gate is complete on current main 5ea155ddb50aa66dc01b70b
 2. hosted control plane + remote/stateful Linux Chromium worker: PASS with no external IP, no inbound firewall/listener, dedicated worker-owned profile/process continuity across worker generation rotation, and bounded temporary infrastructure.
 
 Both exact-revision runs cover disconnect/reconnect generation fencing, hosted input/frame routing, stale worker/viewer rejection, fail-closed lifecycle-route revocation, and reconnect/reissue-only recovery before Agent resume. Physical Human UI interaction remains separate product/consumer evidence and is not inferred from the hosted topology deployment gate.
+
+### v0.6.2 reacceptance — 2026-12-12
+
+Both managed macOS worker and remote/stateful Linux Chromium deployment gates passed on exact #330 candidate `76a94ddb7cd3cafe30ffb0670ab6f03b05ad3ff5`. The initial Linux apt network bootstrap failed; a single reset of the same temporary VM succeeded. Release bookkeeping does not change the runtime. Physical Human UI dogfood is separate evidence.

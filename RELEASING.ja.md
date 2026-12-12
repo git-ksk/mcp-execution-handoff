@@ -9,7 +9,7 @@
 1. **GitHub source release** — reviewedな`main` commitにversion tagを付け、GitHub Releaseを公開する。
 2. **npm publication** — 将来の別gate。packageは `private: true` のままで、source releaseを出しても `npm publish` を意味しません。
 
-**v0.6.1** が現在のGitHub/source-release baselineで、v0.6.0の互換性を維持する依存関係/security保守releaseです。milestone v0.5.0 — Provider-Neutral Connectivity (#19) のprovider-neutral connectivity contractと、milestone v0.6.0 — Hosted Worker Topology (#12) のhosted topology contractを含みます。v0.5.0のhistorical source releaseはpre-hosted exact boundaryからbackfill済みで、既存v0.6.0 tagは変更しません。v0.6.0でも private: true を維持し、npm publicationは別gateです。
+**v0.6.2** が現在のGitHub/source-release baselineで、v0.6.1のhosted authority/concurrency hardening releaseです。milestone v0.5.0 — Provider-Neutral Connectivity (#19) のprovider-neutral connectivity contractと、milestone v0.6.0 — Hosted Worker Topology (#12) のhosted topology contractを含みます。v0.5.0のhistorical source releaseはpre-hosted exact boundaryからbackfill済みで、既存v0.6.0 tagは変更しません。v0.6.0でも private: true を維持し、npm publicationは別gateです。
 
 ## Versioning policy
 

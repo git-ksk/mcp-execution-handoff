@@ -6,9 +6,9 @@
 
 このロードマップはリリース日程ではなく、プロダクトと公開contractの方向性、および各milestoneの完了条件を示します。必要に応じてpre-1.0 versionを追加します。`0.9` の次が必ず `1.0` である必要もありません。
 
-## 現在のbaseline: v0.6.1
+## 現在のbaseline: v0.6.2
 
-v0.6.1 がv0.6.0の互換性を維持するsecurity/依存関係保守source-release baselineです。既存Browser / bounded Window / bounded Terminalのauthority modelを維持しつつ、Handoff-owned provider-neutral connectivity boundary (#19) とhosted control-plane / execution-worker topology (#12) を完了しました。hosted worker registration/routingはprincipal / epoch / viewer generation / worker generationへfenceされ、Human input / frameはephemeralのまま、recoveryはreissue/revalidate-onlyです。local macOSとremote/stateful Linux Chromiumのreference deploymentもphysical acceptance済みです。
+v0.6.2 はv0.6.1のsecurity/依存関係保守baselineに対するhosted authority/concurrency hardening releaseです。既存Browser / bounded Window / bounded Terminalのauthority modelを維持しつつ、Handoff-owned provider-neutral connectivity boundary (#19) とhosted control-plane / execution-worker topology (#12) を完了しました。hosted worker registration/routingはprincipal / epoch / viewer generation / worker generationへfenceされ、Human input / frameはephemeralのまま、recoveryはreissue/revalidate-onlyです。local macOSとremote/stateful Linux Chromiumのreference deploymentもphysical acceptance済みです。
 
 v0.5.0 connectivity milestoneはcompleteで、pre-hosted exact boundary（implementation 364a396、release bookkeeping 0130df5）からhistorical source releaseをbackfill済みです。v0.6.0公開後の補正releaseですが、既存v0.6.0 tagは移動・rewriteしていません。
 
@@ -98,7 +98,7 @@ Linux deploymentはpin済みOS/runtime dependency baselineと対応するexact-w
 binaryを配布する場合はsigning/notarizationまたはdistro/ABI/provenance/rollbackをproduct-ready claim前のgateにします。
 
 upgrade/rollbackでstale locator/capability/generation/media/input authorityを復元しません。durable recoveryは
-`reissue_and_revalidate` のままで、semantic verification/replay policyはconsumer-ownedです。#237は完了し、immutable consumer refresh/stagingをdeterministicに標準化しました。deploy、readiness、traffic switch、credential、consumer semanticsはHandoffへ移していません。v0.4.5 authority/queue gate (#255/#256/#257)、#19、#12は完了済みです。v0.6.1の保守完了後はv0.7.0のconsumer lifecycle/recoveryです。Human-visible lifecycle品質も
+`reissue_and_revalidate` のままで、semantic verification/replay policyはconsumer-ownedです。#237は完了し、immutable consumer refresh/stagingをdeterministicに標準化しました。deploy、readiness、traffic switch、credential、consumer semanticsはHandoffへ移していません。v0.4.5 authority/queue gate (#255/#256/#257)、#19、#12は完了済みです。v0.6.2のauthority/concurrency hardening完了後はv0.7.0のconsumer lifecycle/recoveryです。Human-visible lifecycle品質も
 このtrackに含め、#150は完了済みです。physical OK / Cancel evidenceでexact target消失時にstale LocalAuthentication presentationを消去し、semantic successはconsumer-ownedのまま維持することを確認しました。
 
 詳細は [Product Readiness / consumer compatibility](docs/product-readiness.ja.md) を参照してください。
@@ -231,7 +231,7 @@ v0.4.0へcarryしたrelease-significant maintenanceはすべて完了しまし�
 - deterministic testと必要なphysical acceptanceをclaim対象exact revisionへ紐づける;
 - source release/taggingとnpm publicationは別decisionのまま維持する。
 
-2026-12-12時点でv0.6.1までのsource releaseは公開済み。次のrelease gateはv0.6.2 (#321–#327)、その後v0.7.0 (#295/#254)、条件付きv0.8.0 (#227/#228)。独立研究 #211/#125、Node互換性判断 #317、保守性改善 #328 はversion未確定。新規Issueは作成時にroadmap分類します。
+2026-12-12時点でv0.6.2までのsource releaseは公開済み。次のrelease gateはv0.7.0 (#295/#254)、条件付きv0.8.0 (#227/#228)。独立研究 #211/#125、Node互換性判断 #317、保守性改善 #328 はversion未確定。新規Issueは作成時にroadmap分類します。
 
 ## v0.4.2 — Maintenance
 
@@ -380,6 +380,8 @@ real WebSocketを使うdeterministic loopback acceptanceでは共通outbound-wor
 保守実装は#315/#316/#318で取り込み済み、v0.6.1は2026-12-12公開済み (#319/#320)。#304（werift 0.25.x）は互換性判断gate #317（version未確定）へ延期し、Node >=20対応を維持します。
 
 ## v0.6.2 — Authority & Hosted Concurrency Hardening
+
+#330で実装・受入完了（exact candidate 76a94ddb7cd3cafe30ffb0670ab6f03b05ad3ff5、merged tree 458596d）。managed deployment両gateとconsumer統合試験は成功。runtime変更なしのsource-release bookkeepingを行う。
 
 **優先度: v0.7.0の前提条件。** milestone #20。v0.6.1の公開済みdist（f3377d6）を使った独立したsynthetic API試験で#321–#324を再現。実環境の事故発生を確認したものではない。#325/#326は追加調査であり、確定不具合と区別する。設計の全面変更や新機能追加は行わず、既存のauthority invariantを修復する。
 
